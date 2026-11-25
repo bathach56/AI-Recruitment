@@ -16,6 +16,20 @@ test('stale mutation refresh never clears the newly selected recruiter or candid
  const {subject:s,root}=setup();let requests=0;s.setApi(async()=>{requests++;return {}});
  await s.recruiterPanel('jobs');await s.candidatePanel('resumes');assert.equal(root.innerHTML,'CURRENT_PANEL');assert.equal(requests,0);
 });
+
+test('removed Messages route falls back to the role landing page',()=>{
+ const s=setup().subject;
+ for(const [role,destination] of [['Candidate','/'],['Recruiter','/Recruiter']])assert.equal(s.loginDestination(role,'/Messages?application=12'),destination);
+ assert.equal(s.loginDestination('Admin','/Messages?application=12'),'/Admin');
+ assert.equal(s.loginDestination('Candidate','/MessagesFake?application=12'),'/');
+});
+
+test('interview login destination belongs only to candidates and preserves the session',()=>{
+ const s=setup().subject;
+ assert.equal(s.loginDestination('Candidate','/Interview?session=abc'),'/Interview?session=abc');
+ assert.equal(s.loginDestination('Recruiter','/Interview'),'/Recruiter');
+ assert.equal(s.loginDestination('Candidate','/InterviewFake'),'/');
+});
 test('older request cannot overwrite a second request for the same tab',async()=>{
  const {subject:s,root}=setup('jobs');let firstResolve,calls=0;
  s.setApi(()=>++calls===1?new Promise(resolve=>firstResolve=resolve):Promise.reject(new Error('LATEST')));

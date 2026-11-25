@@ -1,0 +1,15 @@
+<button id="careerChatToggle" class="career-chat-toggle" aria-expanded="false" aria-controls="careerChat">Hỏi AI</button>
+<section id="careerChat" class="career-chat" aria-label="Trợ lý nghề nghiệp" hidden>
+    <header><div><strong>Trợ lý nghề nghiệp</strong><small>Gemini · Phỏng vấn · CV · Việc làm</small></div><button id="careerChatClose" aria-label="Đóng chat">Đóng</button></header>
+    <div class="career-chat-settings">
+        <label for="careerChatHistory">Cuộc trò chuyện</label><div class="career-chat-row"><select id="careerChatHistory"><option value="">Trò chuyện mới</option></select><button id="careerChatNew">Mới</button><button id="careerChatDelete" disabled>Xóa</button></div>
+        <label for="careerChatCv">CV dùng để tư vấn</label><select id="careerChatCv"><option value="0">Không dùng CV — hỏi chung</option></select>
+        <small>Đổi CV sẽ bắt đầu cuộc trò chuyện mới. Nội dung CV được gửi đến Google khi bạn đồng ý và gửi câu hỏi.</small>
+    </div>
+    <div id="careerChatTurns" class="career-chat-turns" role="log" aria-label="Nội dung trò chuyện"><p>Bạn muốn chuẩn bị gì cho cơ hội tiếp theo?</p></div>
+    <div class="career-chat-suggestions"><button data-career-prompt="Tôi nên chuẩn bị những gì trước buổi phỏng vấn?">Chuẩn bị phỏng vấn</button><button data-career-prompt="Dựa trên CV của tôi, hãy gợi ý công ty và vị trí phù hợp đang tuyển trên web, giải thích điểm phù hợp và kỹ năng còn thiếu.">Gợi ý việc làm theo CV</button><button data-career-prompt="Những câu hỏi phỏng vấn nào tôi có thể gặp với chuyên môn của mình?">Câu hỏi có thể gặp</button></div>
+    <p id="careerChatStatus" role="status"></p>
+    <label class="career-chat-consent"><input type="checkbox" id="careerChatConsent"> Tôi đồng ý gửi câu hỏi, lịch sử trò chuyện, nội dung CV đã chọn và tin tuyển dụng liên quan đến Google Gemini để được tư vấn.</label>
+    <form id="careerChatForm"><label class="sr-only" for="careerChatInput">Câu hỏi cho AI</label><textarea id="careerChatInput" maxlength="2000" rows="2" placeholder="Hỏi về phỏng vấn, CV hoặc công việc…" required></textarea><button id="careerChatSend" type="submit">Gửi</button></form>
+    <footer>AI có thể sai. Câu hỏi phỏng vấn là gợi ý dự đoán. <button id="careerChatRetry">Kiểm tra AI</button></footer>
+</section>

@@ -17,15 +17,28 @@ builder.Services.AddRazorPages(options =>
     options.Conventions.AuthorizePage("/ReviewResults", "Recruiter");
     options.Conventions.AuthorizePage("/Results", "Candidate");
     options.Conventions.AuthorizePage("/Admin", "Admin");
+    options.Conventions.AuthorizePage("/Interview", "Candidate");
 });
 builder.Services.AddAntiforgery(o => o.HeaderName = "X-CSRF-TOKEN");
 builder.Services.AddScoped<AccountService>();
+builder.Services.AddScoped<ApplicationChatService>();
+builder.Services.AddScoped<InterviewService>();
+builder.Services.AddScoped<CandidateResumeService>();
+builder.Services.AddHttpClient<IInterviewAiClient, InterviewAiClient>();
 builder.Services.AddScoped<PrivateDocumentStore>();
 builder.Services.AddScoped<CvReviewService>();
 builder.Services.AddScoped<CvReviewQueue>();
 builder.Services.AddHostedService<CvReviewWorker>();
 builder.Services.AddRateLimiter(o => {
     o.RejectionStatusCode = 429;
+    o.AddPolicy("interview", context => System.Threading.RateLimiting.RateLimitPartition.GetFixedWindowLimiter(
+        context.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "anonymous", _ => new System.Threading.RateLimiting.FixedWindowRateLimiterOptions {
+            PermitLimit = 6, Window = TimeSpan.FromMinutes(1), QueueLimit = 0
+        }));
+    o.AddPolicy("chat", context => System.Threading.RateLimiting.RateLimitPartition.GetFixedWindowLimiter(
+        context.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "anonymous", _ => new System.Threading.RateLimiting.FixedWindowRateLimiterOptions {
+            PermitLimit = 30, Window = TimeSpan.FromMinutes(1), QueueLimit = 0
+        }));
     o.AddPolicy("account", context => System.Threading.RateLimiting.RateLimitPartition.GetFixedWindowLimiter(
         context.Connection.RemoteIpAddress?.ToString() ?? "local", _ => new System.Threading.RateLimiting.FixedWindowRateLimiterOptions {
             PermitLimit = 15, Window = TimeSpan.FromMinutes(1), QueueLimit = 0
@@ -63,6 +76,7 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
     options.Events.OnRedirectToAccessDenied = context => { context.Response.StatusCode = 403; return Task.CompletedTask; };
 });
 builder.Services.AddAuthorization(options => {
+    options.AddPolicy("Chat", policy => policy.RequireRole("Candidate", "Recruiter"));
     foreach (var role in new[] { "Candidate", "Recruiter", "Admin" })
         options.AddPolicy(role, policy => policy.RequireRole(role));
 });
@@ -108,6 +122,9 @@ using (var scope = app.Services.CreateScope()) {
     var db = scope.ServiceProvider.GetRequiredService<RecruitmentDbContext>();
     await DocumentStorageSetup.InitializeAsync(db);
     await CvReviewSetup.InitializeAsync(db);
+    await ApplicationMessageSetup.InitializeAsync(db);
+    await InterviewSessionSetup.InitializeAsync(db);
+    await PrimaryResumeSetup.InitializeAsync(db);
 }
 
 // Configure the HTTP request pipeline.
@@ -118,6 +135,7 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+UploadDiagnostics.Configure(app);
 app.Use(async (context, next) =>
 {
     context.Response.Headers["X-Content-Type-Options"] = "nosniff";

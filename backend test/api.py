@@ -16,6 +16,7 @@ from core.hybrid import analyze
 from core.sbert_baseline import SbertBaseline
 from core.text_features import SkillEvidence
 from core.tfidf_baseline import TfidfBaseline
+from core import interview_coach
 
 LAB = Path(__file__).resolve().parent
 LOG = logging.getLogger(__name__)
@@ -106,6 +107,22 @@ class Engine:
             self.lock.release()
 
 
+class InterviewMessage(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    role: Literal['user', 'assistant']
+    content: str = Field(min_length=1, max_length=6000)
+
+
+class InterviewRequest(BaseModel):
+    model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
+    cv_text: str = Field(min_length=1, max_length=8000)
+    target_role: str = Field(min_length=1, max_length=150)
+    focus: str = Field(default='', max_length=500)
+    language: Literal['vi', 'en'] = 'vi'
+    jobs: str = Field(default='', max_length=8000)
+    messages: list[InterviewMessage] = Field(min_length=1, max_length=39)
+
+
 def create_app(engine_factory=Engine):
     @asynccontextmanager
     async def lifespan(app):
@@ -154,6 +171,20 @@ def create_app(engine_factory=Engine):
     @app.post('/api/ai/parse-cv')
     async def parse_cv(file: UploadFile = File(...)):
         return await parse(file)
+
+    @app.get('/api/ai/interview/status')
+    async def interview_status():
+        return await run_in_threadpool(interview_coach.status)
+
+    @app.post('/api/ai/interview/reply')
+    async def interview_reply(request: InterviewRequest):
+        try:
+            return await run_in_threadpool(interview_coach.reply, request.cv_text, request.target_role,
+                request.focus, request.language, [m.model_dump() for m in request.messages], request.jobs)
+        except ValueError as exc:
+            raise HTTPException(422, 'Interview context is invalid or too long') from exc
+        except interview_coach.CoachUnavailable as exc:
+            raise HTTPException(exc.status_code, 'Gemini quota or rate limit reached' if exc.status_code == 429 else 'Gemini is unavailable, blocked or did not complete its reply') from None
 
     @app.post('/api/ai/match')
     async def match(request: MatchRequest):

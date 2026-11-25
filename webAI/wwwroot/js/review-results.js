@@ -20,9 +20,16 @@
   const scores=node('div','','review-evidence-scores');[['Điểm tổng',item.score],['Ngữ nghĩa / từ vựng',item.semanticScore],['Kỹ năng',item.skillScore],['Kinh nghiệm',item.experienceScore]].forEach(([label,value])=>{const cell=node('div');cell.append(node('small',label),node('strong',score(value)));scores.append(cell)});content.append(scores);
   if(item.error)content.append(node('p',item.error,'error-text'));
   const explanation=item.result?.explanation;
+  if(Array.isArray(explanation?.missing_components)&&explanation.missing_components.length){
+   content.append(node('p','Chưa tính được điểm tổng vì thiếu dữ liệu: '+explanation.missing_components.map(k=>({semantic:'ngữ nghĩa',skills:'kỹ năng',experience:'kinh nghiệm'})[k]||k).join(', '),'status'));
+   if(explanation.missing_components.includes('experience')){
+    const status=explanation.experience?.status;
+    content.append(node('p',status==='no_requirement'?'JD chưa yêu cầu số năm kinh nghiệm nhưng thành phần kinh nghiệm vẫn có trọng số.':status==='conflicting'?'Các thông tin số năm kinh nghiệm trong CV mâu thuẫn nhau, cần kiểm tra lại.':'Chưa xác định được số năm kinh nghiệm từ CV. Hệ thống hiện chỉ đọc trường ghi rõ như “Tổng kinh nghiệm: 2 năm”; không tự quy đổi thời gian học hoặc làm dự án thành số năm đi làm.'));
+    content.append(node('p','Để xét theo ngữ nghĩa và kỹ năng, tạo đợt mới với trọng số kinh nghiệm bằng 0 và giữ trọng số các thành phần còn lại lớn hơn 0. Điểm này không đánh giá kinh nghiệm.'));
+   }
+  }
   const requirements=explanation?.skills?.requirements;
   if(Array.isArray(requirements)&&requirements.length){content.append(node('h3','Yêu cầu và bằng chứng CV'));requirements.forEach(r=>{const section=node('section','','review-evidence-row');section.append(node('strong',r.requirement||r.normalized||'Kỹ năng'),node('p',({matched:'Đã đề cập',not_found:'Chưa tìm thấy',needs_review:'Cần rà soát'})[r.status]||'Chưa xác định'));(r.evidence||[]).forEach(e=>section.append(node('blockquote',e.context||e.matched_text||'')));content.append(section)})}
-  if(Array.isArray(explanation?.missing_components)&&explanation.missing_components.length)content.append(node('p','Chưa đủ dữ liệu cho: '+explanation.missing_components.map(k=>({semantic:'ngữ nghĩa',skills:'kỹ năng',experience:'kinh nghiệm'})[k]||k).join(', ')));
   if(item.result?.document?.raw_text){const details=node('details');details.append(node('summary','Văn bản trích xuất từ CV'),node('pre',item.result.document.raw_text));content.append(details)}
   content.append(node('p','Điểm hỗ trợ rà soát hồ sơ. Quyết định tuyển dụng thuộc về nhà tuyển dụng.','batch-disclaimer'));$('mainDialog').showModal();
  }

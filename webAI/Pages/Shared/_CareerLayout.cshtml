@@ -12,12 +12,14 @@
     <link rel="stylesheet" href="/css/workspace-refresh.css" asp-append-version="true">
     <link rel="stylesheet" href="/css/ui-polish.css" asp-append-version="true">
     <link rel="stylesheet" href="/css/usability.css" asp-append-version="true">
+    <link rel="stylesheet" href="/css/candidate-resumes.css" asp-append-version="true">
     <script>try{document.documentElement.dataset.theme=localStorage.getItem('recruitai-career-theme')||'light'}catch{}</script>
     <script src="/js/pagination.js" asp-append-version="true" defer></script>
     <script src="/js/vietnamese.js" asp-append-version="true" defer></script>
     <script src="/js/workspace-ui.js" asp-append-version="true" defer></script>
     <script src="/js/recruiter-feedback.js" asp-append-version="true" defer></script>
     <script src="/js/candidate-applications.js" asp-append-version="true" defer></script>
+    <script src="/js/candidate-resumes.js" asp-append-version="true" defer></script>
     <script src="/js/career.js" asp-append-version="true" defer></script>
 </head>
 <body>
@@ -71,6 +73,11 @@
 </footer>
 <div class="toast" id="toast" role="status" hidden></div>
 <dialog id="mainDialog" class="dialog"><button class="icon-button dialog-close" id="closeDialog" aria-label="Đóng"><span data-icon="x"></span></button><div id="dialogContent"></div></dialog>
+@if (User.IsInRole("Candidate")) {
+    <partial name="_CareerAssistant" />
+    <link rel="stylesheet" href="/css/career-assistant.css" asp-append-version="true">
+    <script src="/js/career-assistant.js" asp-append-version="true" defer></script>
+}
 @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

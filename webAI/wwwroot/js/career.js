@@ -45,9 +45,25 @@
   try{const response=await fetch('/api/jobs',{headers:{Accept:'application/json'}});if(!response.ok)throw new Error('Không tải được việc làm từ SQL Server.');const data=await response.json();if(!Array.isArray(data))throw new Error('Dữ liệu việc làm chưa đúng định dạng.');jobs=data;jobsError=''}
   catch(error){jobs=[];jobsError=error.message}
  }
- function card(job){return `<article class="job-card"><div class="job-card-head">${logo(job.company)}<div><a class="job-title" href="/Jobs/${job.id}">${esc(job.title)}</a><p class="company-name">${esc(job.company.name)}</p></div></div>${saveButton(job,true)}<div class="job-meta"><span class="salary">${icon('wallet')}${salary(job)}</span><span>${icon('location')}${esc(job.city)}</span><span>${icon('briefcase')}${esc(job.experience)}</span></div><div class="tags">${job.skills.split(',').slice(0,3).map(s=>`<span class="tag">${esc(s)}</span>`).join('')}<span class="tag">${esc(job.workMode)}</span></div><div class="job-card-bottom"><span>${job.urgent?'<span class="urgent">Đang cần nhân lực</span>':`${icon('clock')} Còn ${Math.max(0,Math.ceil((new Date(job.deadline)-Date.now())/86400000))} ngày ứng tuyển`}</span><span class="demo-mini">${job.isDemo?'Tin minh họa':'Đang tuyển'}</span><a href="/Jobs/${job.id}" class="text-link" style="min-height:20px;font-size:10px">Xem chi tiết ${icon('chevron')}</a></div></article>`}
+ function card(job){return `<article class="job-card"><div class="job-card-head">${logo(job.company)}<div><a class="job-title" href="/Jobs/${job.id}">${esc(job.title)}</a><p class="company-name">${esc(job.company.name)}</p></div></div>${saveButton(job,true)}<div class="job-meta"><span class="salary">${icon('wallet')}${salary(job)}</span><span>${icon('location')}${esc(job.city)}</span><span>${icon('briefcase')}${esc(job.experience)}</span></div><div class="tags">${job.skills.split(',').slice(0,3).map(s=>`<span class="tag">${esc(s)}</span>`).join('')}<span class="tag">${esc(job.workMode)}</span></div><div class="cv-job-hint">${resumeMatches.has(job.id)?`Kỹ năng phù hợp: ${resumeMatches.get(job.id).matchedSkills.map(esc).join(", ")}`:""}</div><div class="job-card-bottom"><span>${job.urgent?'<span class="urgent">Đang cần nhân lực</span>':`${icon('clock')} Còn ${Math.max(0,Math.ceil((new Date(job.deadline)-Date.now())/86400000))} ngày ứng tuyển`}</span><span class="demo-mini">${job.isDemo?'Tin minh họa':'Đang tuyển'}</span><a href="/Jobs/${job.id}" class="text-link" style="min-height:20px;font-size:10px">Xem chi tiết ${icon('chevron')}</a></div></article>`}
+ let resumeMatches=new Map();
+ async function loadResumeRecommendations(){
+  if(session?.role!=='Candidate')return;
+  const status=$('#resumeRecommendationStatus');if(!status)return;
+  status.textContent='Đang tìm việc theo CV chính…';
+  try{
+   const result=await api('workspace/recommended-jobs');
+   if(!result.resumeId){status.innerHTML='Chọn CV chính để xem việc làm phù hợp. <a href="/Candidate?tab=resumes">Chọn CV chính</a>';return}
+   resumeMatches=new Map(result.matches.map((match,index)=>[match.jobId,{...match,rank:index}]));
+   status.innerHTML='Gợi ý từ <strong>'+esc(result.resumeName)+'</strong> dựa trên kỹ năng trùng với yêu cầu tuyển dụng. <a href="/Candidate?tab=resumes">Đổi CV chính</a>'+(result.matches.length?'':'<p>Chưa có tin đang tuyển trùng kỹ năng trong CV. Bạn vẫn có thể xem tất cả việc làm.</p>');
+   const sort=$('#sortJobs');if(!sort.querySelector('option[value="recommended"]'))sort.insertAdjacentHTML('afterbegin','<option value="recommended">Phù hợp CV chính</option>');
+   if((params.get('sort')==='recommended'||!params.has('sort')&&sort.value==='newest')&&result.matches.length)sort.value='recommended';
+   filterJobs(false);
+  }catch(error){status.innerHTML=esc(error.message)+' <button type="button" class="plain-button text-link" id="retryResumeRecommendations">Thử lại</button>';$('#retryResumeRecommendations').onclick=loadResumeRecommendations}
+ }
  async function home(){
   app.innerHTML=`<section class="hero"><div class="container hero-inner"><div class="hero-copy"><div class="hero-kicker"><span class="tiny-dot"></span>Khởi đầu mới, từ công việc phù hợp</div><h1>Cơ hội tiếp theo của bạn<br>bắt đầu từ đây.</h1><p>Khám phá việc làm, tìm hiểu nhà tuyển dụng và tự tin gửi CV.<br>Để mỗi ngày đi làm là một bước tiến.</p><form class="search-form" id="jobSearch"><div class="search-field">${icon('search')}<label class="sr-only" for="keyword">Tên công việc, kỹ năng hoặc công ty</label><input id="keyword" placeholder="Vị trí, kỹ năng hoặc tên công ty" value="${esc(params.get('q')||'')}"></div><div class="search-field location">${icon('location')}<label class="sr-only" for="city">Địa điểm làm việc</label><select id="city">${cityOptions}</select></div><button class="button" type="submit">${icon('search')} Tìm việc làm</button></form><div class="popular"><span>Tìm kiếm phổ biến:</span>${['Lập trình viên giao diện','Tiếp thị','Phân tích','Thực tập sinh'].map(q=>`<button type="button" data-keyword="${q}">${q}</button>`).join('')}</div></div><div class="hero-art" aria-hidden="true"><div class="orbit"></div><div class="art-card"><div class="art-icon">${icon('briefcase')}</div><div class="art-lines"><strong>Công việc bạn đang tìm</strong><span>Gần hơn một bước.</span></div></div><span class="art-check">${icon('check')}</span><div class="art-card second"><div class="art-icon">${icon('document')}</div><div class="art-lines"><strong>CV của riêng bạn</strong><span>Sẵn sàng cho cơ hội mới.</span></div></div></div></div></section><div class="container"><div class="category-strip" aria-label="Ngành nghề">${[['code','Công nghệ','Phần mềm & kỹ thuật'],['megaphone','Tiếp thị','Nội dung & thương hiệu'],['chart','Kinh doanh','Bán hàng & phát triển'],['pen','Thiết kế','Sáng tạo & sản phẩm'],['grid','Dữ liệu','Phân tích & vận hành'],['people','Tất cả ngành','Khám phá cơ hội mới']].map(([i,n,t])=>`<button class="category" data-category="${n==='Tất cả ngành'?'':n}" aria-pressed="false"><span class="category-icon">${icon(i)}</span><span><strong>${n}</strong><small>${t}</small></span></button>`).join('')}</div><div class="section-top"><div><h2>Việc làm dành cho bạn <span class="live-dot"></span></h2><p>Khám phá những vị trí phù hợp với hành trình của bạn.</p></div><button class="plain-button text-link" id="nearMe">${icon('location')} Chọn nơi bạn muốn làm</button></div><div class="discovery"><aside class="panel filter-panel" id="filterPanel"><div class="filter-heading"><strong>${icon('filter')} Bộ lọc tìm kiếm</strong><button class="plain-button" id="resetFilters">Đặt lại</button><button class="plain-button filter-expand" id="expandFilters" aria-expanded="false" style="display:none">Mở bộ lọc</button></div><div class="filter-groups"><div class="filter-group"><label class="filter-title" for="categoryFilter">Ngành nghề</label><select id="categoryFilter"><option value="">Tất cả ngành nghề</option>${['Công nghệ','Tiếp thị','Kinh doanh','Thiết kế','Dữ liệu','Khác'].map(s=>`<option>${s}</option>`).join('')}</select></div><div class="filter-group"><fieldset><legend>Hình thức làm việc</legend>${['Tại văn phòng','Kết hợp tại văn phòng và từ xa','Từ xa'].map(s=>`<label class="check"><input type="checkbox" name="mode" value="${s}">${s}</label>`).join('')}</fieldset></div><div class="filter-group"><label class="filter-title" for="salaryFilter">Mức lương</label><select id="salaryFilter"><option value="0">Tất cả mức lương</option><option value="10">Từ 10 triệu</option><option value="15">Từ 15 triệu</option><option value="20">Từ 20 triệu</option><option value="30">Từ 30 triệu</option></select></div><div class="filter-group"><label class="filter-title" for="experienceFilter">Kinh nghiệm</label><select id="experienceFilter"><option value="">Tất cả kinh nghiệm</option><option>Không yêu cầu</option><option>Thực tập sinh</option><option>1–3 năm</option><option>2–4 năm</option></select></div><div class="filter-group"><label class="check"><input type="checkbox" id="urgentOnly">Đang cần nhân lực</label></div></div></aside><section aria-label="Danh sách việc làm"><div class="results-toolbar"><span id="resultCount" role="status">Đang tải việc làm…</span><label>Sắp xếp: <select id="sortJobs" aria-label="Sắp xếp việc làm"><option value="newest">Mới nhất</option><option value="salary">Lương cao nhất</option><option value="urgent">Cần nhân lực</option></select></label></div><div class="job-list" id="jobList"><div class="panel load-state">Đang kết nối dữ liệu việc làm…</div></div><div class="demo-banner">Bản xem trước: các tin có nhãn “Tin minh họa” là dữ liệu mẫu trong SQL Server, không phải tin tuyển dụng thực tế.</div></section><aside class="side-column"><div class="career-promo"><div class="promo-symbol">${icon('document')}</div><h3>Một CV tốt.<br>Nhiều cơ hội hơn.</h3><p>Kể câu chuyện nghề nghiệp của bạn bằng một hồ sơ rõ ràng và chỉn chu.</p>${button(`Tạo CV của bạn ${icon('arrow')}`,'/Candidate?tab=builder','full')}</div><div class="panel side-panel"><h3>Khám phá doanh nghiệp</h3><div id="featuredCompanies"></div><p style="font-size:10px">Doanh nghiệp minh họa trong bản thiết kế.</p></div><div class="safe-note">${icon('shield')}<span>Chủ động kiểm tra thông tin nhà tuyển dụng. Không chuyển tiền để được ứng tuyển.</span></div></aside></div></div><section class="employer-banner"><div class="container"><div><h2>Đội ngũ tiếp theo của bạn đang ở đây.</h2><p>Đăng tin, nhận hồ sơ và đối chiếu CV với JD trong cùng một không gian.</p></div>${button(`Dành cho nhà tuyển dụng ${icon('arrow')}`,'/Recruiter','secondary')}</div></section>`;
+  if(session?.role==='Candidate')$('.results-toolbar').insertAdjacentHTML('beforebegin','<div class="cv-job-hint" id="resumeRecommendationStatus" role="status"></div>');
   if(params.get('city'))$('#city').value=params.get('city');
   $('#jobSearch').onsubmit=e=>{e.preventDefault();filterJobs();$('#jobList').scrollIntoView({block:'start',behavior:'smooth'})};
   $$('#filterPanel input,#filterPanel select,#sortJobs').forEach(n=>n.onchange=filterJobs);
@@ -61,6 +77,7 @@
   restoreSearch();filterJobs(false);
   window.addEventListener('popstate',()=>{if(app?.dataset.page==='home'){restoreSearch();filterJobs(false)}});
   $('#featuredCompanies').innerHTML=jobs.slice(0,3).map(j=>`<a class="company-mini" href="/?q=${encodeURIComponent(j.company.name)}">${logo(j.company)}<span><strong>${esc(j.company.name)}</strong><small>${esc(j.company.industry)}</small></span></a>`).join('')||'<p>Chưa có doanh nghiệp.</p>';
+  await loadResumeRecommendations();
  }
  function normalizeExperience(value){return String(value||'').trim().replace(/(\d)\s*[-–—]\s*(\d)/g,'$1–$2').replace(/\s+/g,' ')}
  function restoreSearch(){
@@ -74,6 +91,7 @@
   const modes=$$('input[name=mode]:checked').map(n=>n.value),minimum=Number($('#salaryFilter').value),experience=$('#experienceFilter').value;
   let filtered=jobs.filter(j=>(!q||norm([j.title,j.company.name,j.skills].join(' ')).includes(q))&&(!city||j.city===city)&&(!category||j.category===category)&&(!modes.length||modes.includes(j.workMode))&&(!minimum||j.salaryMin>=minimum)&&(!experience||normalizeExperience(j.experience)===experience)&&(!$('#urgentOnly').checked||j.urgent));
   if(save&&window.RecruitUX){const query=window.RecruitUX.searchQuery({q:$('#keyword').value,city,category,modes,salary:minimum,experience,sort:$('#sortJobs').value,urgent:$('#urgentOnly').checked});history.replaceState(null,'',location.pathname+(query?'?'+query:''))}
+  if($('#sortJobs').value==='recommended')filtered=filtered.filter(j=>resumeMatches.has(j.id)).sort((a,b)=>resumeMatches.get(a.id).rank-resumeMatches.get(b.id).rank);
   if($('#sortJobs').value==='salary')filtered.sort((a,b)=>(b.salaryMax??0)-(a.salaryMax??0));
   if($('#sortJobs').value==='urgent')filtered.sort((a,b)=>Number(b.urgent)-Number(a.urgent));
   $('#resultCount').innerHTML=`Tìm thấy <strong>${filtered.length} việc làm</strong>${city?` tại ${esc(city)}`:''}`;
@@ -186,7 +204,7 @@
  function syncMainNav(){
   const tab=new URLSearchParams(location.search).get('tab');
   const current=location.pathname.toLowerCase();
-  const key=current==='/candidate'?(tab==='applications'?'applications':tab==='notifications'?null:'candidate'):current==='/recruiter'?'recruiter':current==='/matching'?'matching':current==='/reviewresults'?'reviews':current==='/admin'?'admin':current==='/'?'home':null;
+  const key=current==='/candidate'?(tab==='applications'?'applications':tab==='notifications'?null:'candidate'):current==='/recruiter'?'recruiter':current==='/matching'?'matching':current==='/reviewresults'?'reviews':current==='/interview'?'interview':current==='/admin'?'admin':current==='/'?'home':null;
   $$('[data-nav]').forEach(a=>{const active=a.dataset.nav===key;a.classList.toggle('active',active);if(active)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
  }
  let notifications=[];
@@ -227,7 +245,9 @@
   if(method!=='GET')options.headers['X-CSRF-TOKEN']=session.token;
   if(body instanceof FormData)options.body=body;
   else if(body!==undefined){options.headers['Content-Type']='application/json';options.body=JSON.stringify(body)}
-  const response=await fetch('/api/'+path,options);
+  let response;
+  try{response=await fetch('/api/'+path,options)}
+  catch(error){if(!(error instanceof TypeError))throw error;throw new Error('Không kết nối được máy chủ. Hãy kiểm tra web đang chạy, tải lại trang rồi thử lại. Nếu vẫn lỗi, kiểm tra SQL Server LocalDB và log khởi động web.')}
   const data=await response.json().catch(()=>null);
   if(!response.ok){const error=new Error(data?.message||(response.status===401?'Vui lòng đăng nhập.':response.status===403?'Tài khoản không có quyền thực hiện thao tác này.':response.status===429?'Bạn thử quá nhiều lần. Vui lòng chờ một phút.':'Không thực hiện được yêu cầu. Kiểm tra dữ liệu và thử lại.'));error.serverErrors=data?.errors||{};throw error}
   return data;
@@ -237,7 +257,7 @@
  function loginDestination(role,value){
   const fallback={Recruiter:'/Recruiter',Candidate:'/',Admin:'/Admin'}[role]||'/';
   if(!value||!value.startsWith('/')||value.startsWith('//')||value.includes('\\'))return fallback;
-  try{const url=new URL(value,location.origin),paths={Recruiter:['/Recruiter','/Matching','/ReviewResults'],Candidate:['/Candidate','/Results'],Admin:['/Admin']};
+  try{const url=new URL(value,location.origin),paths={Recruiter:['/Recruiter','/Matching','/ReviewResults'],Candidate:['/Candidate','/Results','/Interview'],Admin:['/Admin']};
    if(url.origin!==location.origin)return fallback;
    return url.pathname==='/'||/^\/Jobs\/\d+$/.test(url.pathname)||(paths[role]||[]).includes(url.pathname)?url.pathname+url.search+url.hash:fallback;
   }catch{return fallback}
@@ -272,7 +292,7 @@
   const version=++workspaceRequestVersion,isCurrent=()=>version===workspaceRequestVersion&&paramsTab()===tab;
   const root=$('#workspaceContent');root.innerHTML='<section class="panel section-card">Đang tải…</section>';
   try{
-   if(tab==='builder'){previewCandidatePanel(tab);$('.notice',root).remove();return}
+   if(tab==='builder'){previewCandidatePanel(tab);$('.notice',root).remove();window.CandidateResumes.enhanceBuilder(root,{api,toast,isCurrent});return}
    if(tab==='profile'){
     const p=await api('workspace/profile');if(!isCurrent())return;
     root.innerHTML=`<section class="panel section-card"><h2>Thông tin cá nhân</h2><form id="profileForm"><div class="form-grid">${profileFields()}</div><p class="mt">Thông tin được lưu vào tài khoản của bạn.</p><button class="button mt" type="submit">Lưu hồ sơ</button></form></section>`;
@@ -281,10 +301,7 @@
     Object.entries(values).forEach(([key,value])=>$('#'+key).value=value);$('#portfolio').closest('.field').remove();$('#summary').maxLength=450;
     $('#profileForm').onsubmit=run(async()=>{await api('workspace/profile','PUT',{fullName:$('#fullName').value,email:$('#email').value,phone:$('#phone').value,city:$('#profileCity').value,desiredTitle:$('#desiredTitle').value,summary:$('#summary').value});toast('Đã lưu hồ sơ.')});
    }else if(tab==='resumes'){
-    const resumes=await api('workspace/resumes');if(!isCurrent())return;
-    root.innerHTML=`<section class="panel section-card"><h2>CV của tôi</h2><p>CV được lưu riêng theo tài khoản. Hỗ trợ PDF và DOCX, tối đa 10 MiB.</p><form id="uploadResume" class="mt"><div class="field"><label for="storedResume">Chọn CV</label><input type="file" id="storedResume" accept=".pdf,.docx" required></div><button class="button mt">Tải CV lên</button></form><div class="mt">${resumes.length?resumes.map(r=>`<div class="cv-file">${icon('document')}<strong>${esc(r.name)}</strong><button type="button" class="button secondary small" data-own-cv="${r.id}">Chi tiết CV</button><a class="text-link" href="/api/workspace/resumes/${r.id}">Tải xuống</a></div>`).join(''):empty('document','Chưa có CV','Tải CV lên hoặc tạo CV và lưu thành PDF trước khi tải lên.')}</div>${button('Tạo CV','/Candidate?tab=builder','secondary')}</section>`;
-    $('#uploadResume').onsubmit=run(async()=>{const form=new FormData();form.append('file',$('#storedResume').files[0]);await api('workspace/resumes','POST',form);toast('Đã lưu CV.');candidatePanel('resumes')});
-    $$('[data-own-cv]').forEach(b=>b.onclick=()=>{const resume=resumes.find(r=>r.id===Number(b.dataset.ownCv));openCvDetail({resumeId:resume.id,fullName:resume.name,email:session.email})});
+    await window.CandidateResumes.mount(root,{api,isCurrent,toast,refresh:()=>candidatePanel('resumes')});
    }else if(tab==='saved'){
     const saved=await api('workspace/saved');if(!isCurrent())return;
     root.innerHTML=`<section class="panel section-card"><h2>Việc đã lưu</h2>${saved.length?saved.map(j=>`<div class="cv-file"><a href="/Jobs/${j.id}">${esc(j.title)}</a><span>${esc(j.city)}</span><button class="button secondary small" data-unsave="${j.id}">Bỏ lưu</button></div>`).join(''):empty('bookmark','Chưa lưu việc làm','Bấm nút lưu trên tin tuyển dụng bạn quan tâm.')}</section>`;

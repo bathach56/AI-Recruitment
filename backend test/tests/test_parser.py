@@ -34,7 +34,7 @@ class ParserTests(unittest.TestCase):
         self.assertIn('/cell:1', result['segments'][1]['location'])
 
     def test_all_sample_docx(self):
-        paths = list((LAB.parent / 'data/sample_cvs').glob('*.docx'))
+        paths = [p for p in (LAB.parent / 'data/sample_cvs').glob('*.docx') if not p.name.startswith('~$')]
         self.assertEqual(len(paths), 20)
         for path in paths:
             with self.subTest(path=path.name):
@@ -59,6 +59,20 @@ class ParserTests(unittest.TestCase):
         buffer = io.BytesIO()
         Document().save(buffer)
         self.assert_code('no_text', buffer.getvalue(), 'empty.docx')
+
+    def test_pdf_exporter_leading_whitespace_preserves_original_hash(self):
+        import hashlib
+        with pymupdf.open() as doc:
+            doc.new_page().insert_text((72, 72), 'Backend C# SQL Server')
+            pdf = doc.tobytes()
+        for prefix in (b'\n', b' \t\r\n\f'):
+            content = prefix + pdf
+            parsed = parse_bytes(content, 'exported.pdf')
+            self.assertIn('Backend C# SQL Server', parsed['raw_text'])
+            self.assertEqual(parsed['sha256'], hashlib.sha256(content).hexdigest())
+            self.assertEqual(parsed['size_bytes'], len(content))
+        for prefix in (b'MZ', b'<html>', b'\x00', b' ' * 1024):
+            self.assert_code('invalid_file', prefix + pdf, 'disguised.pdf')
 
     def test_encrypted_pdf(self):
         with pymupdf.open() as doc:

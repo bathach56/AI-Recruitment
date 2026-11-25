@@ -48,7 +48,13 @@ public class CvReviewService(RecruitmentDbContext db, PrivateDocumentStore files
         items.AddRange(request.ExternalRows.Select(r=>new CvReviewItem{BatchId=batch.Id,Name=r.Name,Email=r.Email,Source="ExcelOrText",CvText=r.CvText}));
         var createdKeys=new List<string>();
         try {
-            foreach(var upload in uploads){var name=Path.GetFileName(upload.FileName);if(name.Length>500)throw new ArgumentException("Tên tệp quá dài.");var key=await files.SaveAsync(upload);createdKeys.Add(key);items.Add(new CvReviewItem{BatchId=batch.Id,Name=name,Source="Upload",FileName=name,StorageKey=key});}
+            foreach(var upload in uploads){
+                var name=Path.GetFileName(upload.FileName);if(name.Length>500)throw new ArgumentException("Tên tệp quá dài.");
+                string key;
+                try { key=await files.SaveAsync(upload); }
+                catch(ArgumentException ex) { throw new ArgumentException($"Tệp “{name}”: {ex.Message}",ex); }
+                createdKeys.Add(key);items.Add(new CvReviewItem{BatchId=batch.Id,Name=name,Source="Upload",FileName=name,StorageKey=key});
+            }
             db.CvReviewBatches.Add(batch);db.CvReviewItems.AddRange(items);await db.SaveChangesAsync();return batch;
         } catch {foreach(var key in createdKeys)await files.RemoveAsync(key);throw;}
     }

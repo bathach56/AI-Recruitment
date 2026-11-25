@@ -6,7 +6,7 @@ using webAI.Data;
 
 namespace webAI.Services;
 
-public class PrivateDocumentStore(RecruitmentDbContext db, IConfiguration? configuration = null)
+public class PrivateDocumentStore(RecruitmentDbContext db, IConfiguration? configuration = null, ILogger<PrivateDocumentStore>? logger = null)
 {
     public async Task<byte[]?> ReadAsync(string key, CancellationToken ct = default) =>
         await db.Documents.AsNoTracking().Where(d => d.StorageKey == key).Select(d => d.Data).SingleOrDefaultAsync(ct);
@@ -15,6 +15,7 @@ public class PrivateDocumentStore(RecruitmentDbContext db, IConfiguration? confi
 
     public async Task<string> SaveAsync(IFormFile file, bool business = false)
     {
+        logger?.LogInformation("Upload storage: checking file, {Size} bytes", file.Length);
         if (file.Length is <= 0 or > 10485760) throw new ArgumentException("Tệp phải có nội dung và không vượt quá 10 MiB.");
         var ext = Path.GetExtension(file.FileName).ToLowerInvariant();
         var allowed = business ? new[] { ".pdf", ".jpg", ".jpeg", ".png" } : new[] { ".pdf", ".docx" };
@@ -29,16 +30,18 @@ public class PrivateDocumentStore(RecruitmentDbContext db, IConfiguration? confi
             }
         }
         var bytes = data.ToArray();
+        logger?.LogInformation("Upload storage: file read into memory");
         if (bytes.LongLength != file.Length || bytes.Length > 10485760)
             throw new ArgumentException("Kích thước thực tế của tệp không hợp lệ.");
         bool valid = ext switch {
-            ".pdf" => bytes.AsSpan().StartsWith("%PDF-"u8) && Encoding.ASCII.GetString(bytes.AsSpan(Math.Max(0, bytes.Length - 1024))).Contains("%%EOF"),
+            ".pdf" => PdfSignature.HasHeader(bytes) && Encoding.ASCII.GetString(bytes.AsSpan(Math.Max(0, bytes.Length - 1024))).Contains("%%EOF"),
             ".png" => bytes.AsSpan().StartsWith(new byte[] {137,80,78,71,13,10,26,10}),
             ".jpg" or ".jpeg" => bytes.Length > 3 && bytes[0] == 255 && bytes[1] == 216 && bytes[2] == 255,
             ".docx" => IsDocx(data),
             _ => false
         };
         if (!valid) throw new ArgumentException("Nội dung tệp không khớp định dạng hoặc tệp bị hỏng.");
+        logger?.LogInformation("Upload storage: format validated; checking SQL document budget");
         var key = Guid.NewGuid().ToString("N") + ext;
         // One database-wide budget also bounds uploads from newly registered accounts.
         // Keep the lock until the caller's batch commits, when a transaction already exists.
@@ -66,8 +69,10 @@ public class PrivateDocumentStore(RecruitmentDbContext db, IConfiguration? confi
             Sha256 = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes)) };
         db.Documents.Add(document);
         try {
+            logger?.LogInformation("Upload storage: saving document to SQL");
             await db.SaveChangesAsync();
             if (ownedTransaction != null) await ownedTransaction.CommitAsync();
+            logger?.LogInformation("Upload storage: document saved");
         } catch { db.Entry(document).State = EntityState.Detached; throw; }
         return key;
     }

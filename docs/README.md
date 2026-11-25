@@ -11,6 +11,8 @@
 
 ## Sử dụng chức năng
 
+- [Tạo CV, chọn CV chính và gợi ý việc làm](CV_CHINH.md).
+- [Chatbox trợ lý nghề nghiệp Gemini](CHATBOX_GEMINI.md).
 - [Ứng viên: CV, hồ sơ đã nộp và thông báo](CANDIDATE_WORKFLOW.md).
 - [Công ty: xem CV, đối chiếu và gửi kết quả](RECRUITER_WORKFLOW.md).
 - [Chọn đợt xét, đọc đánh giá AI và tải Excel](CHON_DOT_VA_XEM_CV.md).

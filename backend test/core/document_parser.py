@@ -29,7 +29,9 @@ def parse_bytes(content: bytes, filename: str) -> dict:
     try:
         if suffix == '.pdf':
             import pymupdf
-            if not content.startswith(b'%PDF-'):
+            # Allow bounded leading whitespace from PDF exporters. Do not strip
+            # the original bytes: cross-reference offsets refer to that stream.
+            if not content[:1024].lstrip(b' \t\r\n\f').startswith(b'%PDF-'):
                 raise ParseError('invalid_file', 'Nội dung không có chữ ký PDF hợp lệ.')
             with pymupdf.open(stream=content, filetype='pdf') as document:
                 if document.needs_pass:

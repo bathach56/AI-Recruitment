@@ -17,9 +17,23 @@ public class RecruitmentDbContext(DbContextOptions<RecruitmentDbContext> options
     public DbSet<RecruitmentNotification> Notifications => Set<RecruitmentNotification>();
     public DbSet<CompanyVerification> Verifications => Set<CompanyVerification>();
     public DbSet<StoredDocument> Documents => Set<StoredDocument>();
+    public DbSet<ApplicationMessage> ApplicationMessages => Set<ApplicationMessage>();
+    public DbSet<InterviewSession> InterviewSessions => Set<InterviewSession>();
 
     protected override void OnModelCreating(ModelBuilder model)
     {
+        model.Entity<InterviewSession>().HasOne<CandidateProfile>().WithMany().HasForeignKey(x => x.CandidateId).OnDelete(DeleteBehavior.Restrict);
+        model.Entity<InterviewSession>().HasIndex(x => new { x.CandidateId, x.UpdatedAt });
+        model.Entity<InterviewSession>().Property(x => x.ResumeName).HasMaxLength(500);
+        model.Entity<InterviewSession>().Property(x => x.TargetRole).HasMaxLength(150);
+        model.Entity<InterviewSession>().Property(x => x.Focus).HasMaxLength(500);
+        model.Entity<InterviewSession>().Property(x => x.Language).HasMaxLength(2);
+        model.Entity<InterviewSession>().Property(x => x.CvContext).HasColumnType("nvarchar(max)");
+        model.Entity<InterviewSession>().Property(x => x.TranscriptJson).HasColumnType("nvarchar(max)");
+        model.Entity<ApplicationMessage>().HasOne<JobApplication>().WithMany().HasForeignKey(x => x.ApplicationId).OnDelete(DeleteBehavior.Restrict);
+        model.Entity<ApplicationMessage>().Property(x => x.Content).HasMaxLength(2000);
+        model.Entity<ApplicationMessage>().HasIndex(x => new { x.ApplicationId, x.SenderSubject, x.ClientMessageId }).IsUnique();
+        model.Entity<ApplicationMessage>().HasIndex(x => new { x.ApplicationId, x.Id });
         model.Entity<StoredDocument>().HasKey(x => x.StorageKey);
         model.Entity<StoredDocument>().Property(x => x.StorageKey).HasMaxLength(80);
         model.Entity<StoredDocument>().Property(x => x.Data).HasColumnType("varbinary(max)");
@@ -52,6 +66,7 @@ public class RecruitmentDbContext(DbContextOptions<RecruitmentDbContext> options
         model.Entity<CandidateProfile>().HasIndex(x => x.Subject).IsUnique();
         model.Entity<Company>().HasIndex(x => x.OwnerSubject);
         model.Entity<Resume>().HasOne<CandidateProfile>().WithMany().HasForeignKey(x => x.CandidateId).OnDelete(DeleteBehavior.Restrict);
+        model.Entity<Resume>().HasIndex(x => x.CandidateId).IsUnique().HasFilter("[IsPrimary] = 1").HasDatabaseName("UX_Resumes_Primary");
         model.Entity<SavedJob>().HasKey(x => new { x.CandidateId, x.JobId });
         model.Entity<SavedJob>().HasOne<CandidateProfile>().WithMany().HasForeignKey(x => x.CandidateId).OnDelete(DeleteBehavior.Restrict);
         model.Entity<SavedJob>().HasOne<JobPosting>().WithMany().HasForeignKey(x => x.JobId).OnDelete(DeleteBehavior.Restrict);
@@ -128,6 +143,7 @@ public class CandidateProfile
 }
 public class Resume
 {
+    public bool IsPrimary { get; set; }
     public int Id { get; set; }
     public int CandidateId { get; set; }
     public string Name { get; set; } = "";

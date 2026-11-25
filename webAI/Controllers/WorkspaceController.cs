@@ -35,7 +35,8 @@ public class WorkspaceController(RecruitmentDbContext db, PrivateDocumentStore f
     {
         var candidate = await Candidate();
         return Ok(await db.Resumes.Where(x => x.CandidateId == candidate.Id)
-            .Select(x => new { x.Id, x.Name, x.Size, x.UpdatedAt }).ToListAsync());
+            .OrderByDescending(x => x.IsPrimary).ThenByDescending(x => x.UpdatedAt)
+            .Select(x => new { x.Id, x.Name, x.Size, x.UpdatedAt, x.IsPrimary }).ToListAsync());
     }
 
     [HttpPost("resumes"), Authorize(Roles = "Candidate"), RequestSizeLimit(12 * 1024 * 1024)]
@@ -51,6 +52,26 @@ public class WorkspaceController(RecruitmentDbContext db, PrivateDocumentStore f
         try { await db.SaveChangesAsync(); }
         catch { await files.RemoveAsync(key); throw; }
         return Ok(new { resume.Id, resume.Name });
+    }
+
+    [HttpDelete("resumes/{id:int}"), Authorize(Roles = "Candidate")]
+    public async Task<IActionResult> DeleteResume(int id)
+    {
+        var candidate = await Candidate();
+        var resume = await db.Resumes.SingleOrDefaultAsync(r => r.Id == id && r.CandidateId == candidate.Id);
+        if (resume == null) return NotFound();
+        if (await db.Applications.AnyAsync(a => a.ResumeId == id))
+            return Conflict(new { message = "CV đã được dùng để ứng tuyển nên không thể xóa. Bạn có thể tải CV mới lên." });
+        await using var transaction = await db.Database.BeginTransactionAsync();
+        db.Resumes.Remove(resume);
+        try { await db.SaveChangesAsync(); }
+        catch (DbUpdateException ex) when (ex.InnerException is Microsoft.Data.SqlClient.SqlException { Number: 547 })
+        { return Conflict(new { message = "CV đang được sử dụng trong hồ sơ ứng tuyển nên không thể xóa." }); }
+        if (!await db.Resumes.AnyAsync(r => r.StorageKey == resume.StorageKey) &&
+            !await db.CvReviewItems.AnyAsync(i => i.StorageKey == resume.StorageKey))
+            await files.RemoveAsync(resume.StorageKey);
+        await transaction.CommitAsync();
+        return NoContent();
     }
 
     [HttpGet("resumes/{id:int}"), Authorize(Roles = "Candidate,Recruiter")]
