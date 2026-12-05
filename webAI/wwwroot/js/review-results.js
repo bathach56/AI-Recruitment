@@ -20,6 +20,7 @@
   const scores=node('div','','review-evidence-scores');[['Điểm tổng',item.score],['Ngữ nghĩa / từ vựng',item.semanticScore],['Kỹ năng',item.skillScore],['Kinh nghiệm',item.experienceScore]].forEach(([label,value])=>{const cell=node('div');cell.append(node('small',label),node('strong',score(value)));scores.append(cell)});content.append(scores);
   if(item.error)content.append(node('p',item.error,'error-text'));
   const explanation=item.result?.explanation;
+  for(const warning of item.result?.document?.warnings||[])content.append(node('p',warning,'batch-disclaimer'));
   if(Array.isArray(explanation?.missing_components)&&explanation.missing_components.length){
    content.append(node('p','Chưa tính được điểm tổng vì thiếu dữ liệu: '+explanation.missing_components.map(k=>({semantic:'ngữ nghĩa',skills:'kỹ năng',experience:'kinh nghiệm'})[k]||k).join(', '),'status'));
    if(explanation.missing_components.includes('experience')){

@@ -26,6 +26,20 @@ Nhãn thử và điểm CV–JD không chứng minh độ chính xác mô hình.
 
 ## Tra cứu khi phát triển
 
+### OCR PDF scan (local)
+
+Từ thư mục gốc dự án, chạy một lần:
+
+```powershell
+& '.\backend test\.venv\Scripts\python.exe' -X utf8 tools/Setup-Ocr.py
+```
+
+Công cụ tải dữ liệu ngôn ngữ Anh/Việt từ phiên bản cố định của kho Tesseract chính thức vào `.cache/ocr/tessdata` (không commit). PyMuPDF 1.28.2 hiện có dùng bộ máy Tesseract tích hợp, không thêm package Python. Có thể chỉ định thư mục khác bằng `TESSDATA_PREFIX`, phải chứa cả `eng.traineddata` và `vie.traineddata`. Khởi động lại Python sau cài đặt.
+
+Trang PDF không có text nhưng có ảnh/đồ họa được OCR local ở 200 DPI; trang có sẵn text giữ nguyên. Tối đa 10 trang OCR/tệp và 24 triệu pixel/trang. Kiểm tra ngân sách 60 giây trước mỗi trang; đây không phải cơ chế hủy một trang OCR đang chạy. Không tự tải dữ liệu hoặc gửi CV ra ngoài khi xử lý request. Thiếu dữ liệu OCR trả `ocr_unavailable`, OCR thất bại trả `ocr_failed`; không coi là tệp hỏng. Metadata parser ghi `ocr.pages`, từng segment ghi `extraction`, và cảnh báo người dùng đối chiếu chữ với PDF gốc. Chưa xử lý bổ sung vùng ảnh chứa chữ trên trang đã có text.
+
+Trích xuất kinh nghiệm hỗ trợ trường có nhãn (năm/tháng), hoặc dòng độc lập như `18 tháng kinh nghiệm`, `2 years of experience`. Giữ đoạn bằng chứng và phát hiện giá trị mâu thuẫn; không cộng khoảng ngày, không suy diễn thời gian học/dự án/thực tập thành tổng năm đi làm. OCR và quy tắc trích xuất không phải huấn luyện lại Sentence-BERT; trọng số Hybrid giữ nguyên.
+
 - [API frontend và tích hợp AI](reference/FRONTEND_API.md).
 - [Tài khoản, công ty, công việc và API nghiệp vụ](reference/CAREER_PLATFORM.md).
 - [Xử lý nhóm CV](reference/BATCH_CV.md).

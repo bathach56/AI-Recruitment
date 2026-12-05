@@ -13,6 +13,21 @@ def segments(*texts):
 
 
 class StructuredTests(unittest.TestCase):
+    def test_months_and_standalone_experience_keep_offsets(self):
+        for text, expected in [('Total experience: 18 months', 1.5), ('18 tháng kinh nghiệm', 1.5),
+                               ('2 years of experience', 2), ('2 năm kinh nghiệm làm việc', 2)]:
+            source = segments('PROFILE\n' + text + '\nSKILLS')
+            result = extract_experience(source)
+            self.assertEqual(result['scopes']['total']['years'], expected)
+            e = result['evidence'][0]
+            self.assertEqual(source[0]['text'][e['start']:e['end']], e['matched_text'])
+
+    def test_projects_internships_and_dates_are_not_total_employment(self):
+        for text in ('Project: 2 years of experience', '2 years of internship experience',
+                     'University projects 2021-2025', 'Worked 2021-2025', 'Over 2 years of experience',
+                     '2 years of experience in university projects'):
+            self.assertIsNone(extract_experience(segments(text))['scopes']['total']['years'])
+
     @classmethod
     def setUpClass(cls):
         cls.extractor = SkillEvidence(LAB.parent / 'data/skills_taxonomy.json')

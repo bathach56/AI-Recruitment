@@ -9,10 +9,55 @@ from docx import Document
 
 LAB = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(LAB))
-from core.document_parser import MAX_BYTES, ParseError, parse_bytes, parse_file
+from core.document_parser import MAX_BYTES, OCR_DATA, ParseError, parse_bytes, parse_file
 
 
 class ParserTests(unittest.TestCase):
+    def scanned_pdf(self):
+        with pymupdf.open() as original:
+            original.new_page().insert_text((60, 90), 'Backend Engineer Python SQL', fontsize=22)
+            image = original[0].get_pixmap(dpi=200).tobytes('png')
+        with pymupdf.open() as scan:
+            page = scan.new_page()
+            page.insert_image(page.rect, stream=image)
+            return scan.tobytes(deflate=True)
+
+    @unittest.skipUnless((OCR_DATA / 'eng.traineddata').is_file() and (OCR_DATA / 'vie.traineddata').is_file(), 'Run tools/Setup-Ocr.py for real OCR check')
+    def test_real_scan_ocr_preserves_source_and_marks_evidence(self):
+        import hashlib
+        data = self.scanned_pdf()
+        with patch.dict('os.environ', {'TESSDATA_PREFIX': str(OCR_DATA)}):
+            result = parse_bytes(data, 'scan.pdf')
+        self.assertIn('Python', result['raw_text'])
+        self.assertIn('SQL', result['raw_text'])
+        self.assertEqual(result['segments'][0]['extraction'], 'ocr')
+        self.assertEqual(result['parser']['ocr']['pages'], [1])
+        self.assertEqual(result['sha256'], hashlib.sha256(data).hexdigest())
+
+    def test_scan_missing_configuration_is_not_reported_as_corrupt(self):
+        with patch.dict('os.environ', {'TESSDATA_PREFIX': str(LAB / 'missing-ocr-data')}):
+            self.assert_code('ocr_unavailable', self.scanned_pdf(), 'scan.pdf')
+
+    def test_digital_pdf_never_uses_ocr(self):
+        with pymupdf.open() as doc:
+            doc.new_page().insert_text((72, 72), 'Digital C# CV')
+            with patch('core.document_parser.ocr_page', side_effect=AssertionError('Unexpected OCR')):
+                result = parse_bytes(doc.tobytes(), 'digital.pdf')
+        self.assertEqual(result['parser']['ocr']['pages'], [])
+
+    def test_ocr_failure_does_not_return_partial_digital_cv(self):
+        with pymupdf.open(stream=self.scanned_pdf(), filetype='pdf') as doc:
+            doc.new_page().insert_text((72, 72), 'Digital page')
+            with patch('core.document_parser.ocr_page', side_effect=ParseError('ocr_failed', 'OCR failed')):
+                self.assert_code('ocr_failed', doc.tobytes(deflate=True), 'mixed.pdf')
+
+    def test_large_scan_rejected_before_rendering(self):
+        with pymupdf.open() as doc:
+            doc.new_page(width=5000, height=5000).draw_rect(pymupdf.Rect(1, 1, 10, 10))
+            with patch.dict('os.environ', {'TESSDATA_PREFIX': str(OCR_DATA)}):
+                with patch('pathlib.Path.is_file', return_value=True):
+                    self.assert_code('ocr_limit', doc.tobytes(), 'large.pdf')
+
     def assert_code(self, code, data, name):
         with self.assertRaises(ParseError) as raised:
             parse_bytes(data, name)

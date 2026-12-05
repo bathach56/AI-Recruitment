@@ -4,13 +4,16 @@ import re
 
 from core.text_features import SkillEvidence
 
-VERSION = 'structured-matching-v1.2'
+VERSION = 'structured-matching-v1.3'
 # Only standalone, explicitly labelled fields. Narrative years and date ranges
 # cannot establish total/relevant experience reliably without additional review.
 EXPERIENCE = re.compile(
     r'\s*(?P<label>Số\s+năm\s+kinh\s+nghiệm|Tổng\s+kinh\s+nghiệm|Kinh\s+nghiệm\s+liên\s+quan|'
     r'Total\s+experience|Relevant\s+experience)\s*:\s*'
-    r'(?P<years>\d+(?:[.,]\d+)?)\s*(?:năm|years?)\s*[.]?\s*', re.I)
+    r'(?P<years>\d+(?:[.,]\d+)?)\s*(?P<unit>năm|years?|tháng|months?)\s*[.]?\s*', re.I)
+PLAIN_EXPERIENCE = re.compile(
+    r'\s*(?P<years>\d+(?:[.,]\d+)?)\s*(?P<unit>năm|years?|tháng|months?)'
+    r'\s+(?:kinh\s+nghiệm(?:\s+làm\s+việc)?|(?:of\s+)?(?:work\s+)?experience)\s*[.]?\s*', re.I)
 
 
 def extract_experience(segments):
@@ -21,14 +24,16 @@ def extract_experience(segments):
         # Accept the same standalone labelled field on either source; never
         # infer years from narrative sentences or date intervals.
         for line in segment['text'].splitlines(keepends=True):
-            match = EXPERIENCE.fullmatch(line)
+            match = EXPERIENCE.fullmatch(line) or PLAIN_EXPERIENCE.fullmatch(line)
             start = offset
             offset += len(line)
             if match is None:
                 continue
-            label = ' '.join(match['label'].casefold().split())
+            label = ' '.join((match.groupdict().get('label') or '').casefold().split())
             scope = 'relevant' if label in {'kinh nghiệm liên quan', 'relevant experience'} else 'total'
-            evidence.append({'scope': scope, 'years': float(match['years'].replace(',', '.')),
+            amount = float(match['years'].replace(',', '.'))
+            years = amount / 12 if match['unit'].casefold() in ('tháng', 'month', 'months') else amount
+            evidence.append({'scope': scope, 'years': years,
                              'segment_index': index, 'location': segment['location'],
                              'start': start + match.start(), 'end': start + match.end(),
                              'matched_text': match[0]})

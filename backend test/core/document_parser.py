@@ -1,6 +1,8 @@
-"""Extract source text only. No OCR, matching score or experience inference."""
+"""Extract source text with bounded local OCR; never generate CV content."""
 import hashlib
 import io
+import logging
+import os
 import time
 import zipfile
 from importlib.metadata import version
@@ -8,6 +10,23 @@ from pathlib import Path
 
 MAX_BYTES = 10 * 1024 * 1024
 MAX_UNPACKED = 50 * 1024 * 1024
+OCR_DATA = Path(__file__).resolve().parents[2] / '.cache/ocr/tessdata'
+LOG = logging.getLogger(__name__)
+
+
+def ocr_page(page):
+    directory = Path(os.environ.get('TESSDATA_PREFIX') or OCR_DATA)
+    if not all((directory / f'{lang}.traineddata').is_file() for lang in ('eng', 'vie')):
+        raise ParseError('ocr_unavailable', 'PDF cần OCR nhưng thiếu dữ liệu Việt/Anh. Chạy tools/Setup-Ocr.py rồi khởi động lại Python.')
+    # Bound rendered image allocation before calling the native OCR engine.
+    if page.rect.width * page.rect.height * (200 / 72) ** 2 > 24_000_000:
+        raise ParseError('ocr_limit', 'Trang PDF quá lớn để OCR; giảm kích thước trang rồi thử lại.')
+    try:
+        textpage = page.get_textpage_ocr(language='eng+vie', dpi=200, full=True, tessdata=str(directory))
+        return page.get_text('text', textpage=textpage, sort=True).strip()
+    except Exception as exc:
+        LOG.exception('Local OCR failed on page %s', page.number + 1)
+        raise ParseError('ocr_failed', 'Không thể OCR trang PDF. Kiểm tra dữ liệu ngôn ngữ và log Python.') from exc
 
 
 class ParseError(ValueError):
@@ -25,7 +44,7 @@ def parse_bytes(content: bytes, filename: str) -> dict:
         raise ParseError('empty_file', 'Tệp rỗng.')
     if len(content) > MAX_BYTES:
         raise ParseError('file_too_large', 'Tệp vượt quá 10 MiB.')
-    segments, warnings = [], []
+    segments, warnings, ocr_pages = [], [], []
     try:
         if suffix == '.pdf':
             import pymupdf
@@ -40,12 +59,23 @@ def parse_bytes(content: bytes, filename: str) -> dict:
                     raise ParseError('too_many_pages', 'PDF vượt quá 200 trang.')
                 for number, page in enumerate(document, 1):
                     text = page.get_text('text', sort=True).strip()
+                    used_ocr = False
+                    if not text and (page.get_images() or page.get_drawings()):
+                        if len(ocr_pages) >= 10 or time.perf_counter() - started > 60:
+                            raise ParseError('ocr_limit', 'OCR vượt giới hạn 10 trang hoặc thời gian xử lý; hãy chia nhỏ PDF.')
+                        text = ocr_page(page)
+                        ocr_pages.append(number)
+                        used_ocr = True
                     if text:
-                        segments.append({'location': f'page:{number}', 'text': text})
+                        segments.append({'location': f'page:{number}', 'text': text,
+                                         'extraction': 'ocr' if used_ocr else 'native'})
                     else:
-                        warnings.append(f'Trang {number} không có text đọc được; có thể cần OCR.')
+                        warnings.append(f'Trang {number} không có văn bản đọc được sau trích xuất.')
             engine = {'name': 'PyMuPDF', 'version': version('PyMuPDF')}
-            warnings.append('Chưa OCR; thứ tự đọc PDF nhiều cột cần đối chiếu bản gốc.')
+            engine['ocr'] = {'engine': 'Tesseract', 'languages': 'eng+vie', 'dpi': 200, 'pages': ocr_pages}
+            if ocr_pages:
+                warnings.append('Đã OCR trang ' + ', '.join(map(str, ocr_pages)) + '; chữ nhận diện có thể sai, cần đối chiếu PDF gốc.')
+            warnings.append('Thứ tự đọc PDF nhiều cột cần đối chiếu bản gốc; trang có sẵn văn bản không chạy OCR.')
         else:
             from docx import Document
             from docx.text.paragraph import Paragraph
@@ -82,7 +112,7 @@ def parse_bytes(content: bytes, filename: str) -> dict:
         raise ParseError('invalid_file', 'Không thể đọc tài liệu; file có thể hỏng hoặc sai định dạng.') from exc
     text = '\n'.join(segment['text'] for segment in segments)
     if not text.strip():
-        raise ParseError('no_text', 'Không có văn bản đọc được. PDF scan/ảnh cần OCR; chưa được hỗ trợ.')
+        raise ParseError('no_text', 'Không có văn bản đọc được sau trích xuất/OCR. Kiểm tra chất lượng bản gốc.')
     return {'source_name': filename.replace('\\', '/').rsplit('/', 1)[-1],
             'sha256': hashlib.sha256(content).hexdigest(), 'size_bytes': len(content),
             'parser': engine, 'raw_text': text, 'segments': segments, 'warnings': warnings,
