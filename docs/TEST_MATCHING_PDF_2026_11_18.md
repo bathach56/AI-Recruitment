@@ -30,8 +30,8 @@ Kết quả chi tiết gồm hash nguồn, JD, cấu hình, điểm thực và t
 
 ```powershell
 dotnet run --project tests/PdfUploadChecks/PdfUploadChecks.csproj -- data/sample_cvs/drive-download-20261118T015538Z-1-001
-& '.\backend test\.venv\Scripts\python.exe' -m unittest discover -s 'backend test/tests' -p test_parser.py -v
-& '.\backend test\.venv\Scripts\python.exe' tools/Test-SampleCvMatching.py data/sample_cvs/drive-download-20261118T015538Z-1-001
+& '.\ai-service\.venv\Scripts\python.exe' -m unittest discover -s 'ai-service/tests' -p test_parser.py -v
+& '.\ai-service\.venv\Scripts\python.exe' tools/Test-SampleCvMatching.py data/sample_cvs/drive-download-20261118T015538Z-1-001
 ```
 
 Sau khi cập nhật: dừng và chạy lại cả web .NET trong Visual Studio và dịch vụ Python để nạp bản sửa ở cả hai phía. Với hai PDF cần OCR, hiện có thể thử chức năng bằng bản Word/PDF có văn bản hoặc nhập văn bản CV; không chỉ đổi đuôi tệp.

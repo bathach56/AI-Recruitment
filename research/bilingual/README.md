@@ -40,7 +40,7 @@ Chỉ dùng `--split-policy cv` khi nghiên cứu đã công bố rõ tình hu�
 Chạy từ gốc dự án bằng PowerShell, dùng môi trường Python hiện có:
 
 ```powershell
-& 'backend test/.venv/Scripts/python.exe' research/bilingual/train.py --dataset data/bilingual_pilot_v1 --check-only
+& 'ai-service/.venv/Scripts/python.exe' research/bilingual/train.py --dataset data/bilingual_pilot_v1 --check-only
 ```
 
 Hiện lệnh này phải từ chối vì thiếu nhãn và bộ làm quen chưa được duyệt cho nghiên cứu. Đây là cơ chế kiểm soát đầu vào, không phải kết quả huấn luyện. `--allow-pilot` chỉ phục vụ thử quy trình sau khi có nhãn; không bỏ qua kiểm tra nhãn, nguồn văn bản hoặc rò rỉ tập.
@@ -48,8 +48,8 @@ Hiện lệnh này phải từ chối vì thiếu nhãn và bộ làm quen chưa
 Sau khi có bộ chính thức được duyệt, thay đường dẫn bộ dữ liệu và thư mục đầu ra mới:
 
 ```powershell
-& 'backend test/.venv/Scripts/python.exe' research/bilingual/train.py --dataset data/bo_nhan_da_duyet --check-only
-& 'backend test/.venv/Scripts/python.exe' research/bilingual/train.py --dataset data/bo_nhan_da_duyet --output research/runs/vi_en_lan_01 --epochs 3 --device cpu --seed 42
+& 'ai-service/.venv/Scripts/python.exe' research/bilingual/train.py --dataset data/bo_nhan_da_duyet --check-only
+& 'ai-service/.venv/Scripts/python.exe' research/bilingual/train.py --dataset data/bo_nhan_da_duyet --output research/runs/vi_en_lan_01 --epochs 3 --device cpu --seed 42
 ```
 
 Phương án ban đầu là tinh chỉnh Sentence-BERT bằng sai số bình phương giữa cosine và nhãn 0/1. Đây là lựa chọn thí nghiệm cần đánh giá, chưa được chứng minh tối ưu. Script giữ cách tiền xử lý/chia đoạn của hệ thống, chỉ cập nhật từ tập huấn luyện, chọn ứng viên theo sai số tập xác thực và ghi cấu hình, nguồn mô hình, mã kiểm tra nhãn. Không dùng tập kiểm tra để chọn checkpoint; không tự thay mô hình của website. Nếu không cải thiện so với mô hình gốc trên tập xác thực thì không lưu ứng viên mới.
@@ -61,10 +61,10 @@ Nhánh huấn luyện thực sự chưa chạy vì chưa có nhãn; kiểm thử
 Chạy một cặp mỗi lần; công cụ hiển thị nguyên văn JD/CV và yêu cầu bạn tự quyết định, không gọi AI. Hai người đánh giá dùng mã riêng và không xem phiếu của nhau trước khi hoàn tất. Cột `uncertain` dùng khi chưa đủ cơ sở, không ép thành 0 hoặc 1.
 
 ```powershell
-& 'backend test/.venv/Scripts/python.exe' research/bilingual/annotate.py --dataset data/bilingual_pilot_v1 --role a --reviewer-id nguoi_01 --pair CV_001__JD_001__vi
-& 'backend test/.venv/Scripts/python.exe' research/bilingual/annotate.py --dataset data/bilingual_pilot_v1 --role b --reviewer-id nguoi_02 --pair CV_001__JD_001__vi
-& 'backend test/.venv/Scripts/python.exe' research/bilingual/annotate.py --dataset data/bilingual_pilot_v1 --role adjudicator --reviewer-id nguoi_phan_xu --pair CV_001__JD_001__vi
-& 'backend test/.venv/Scripts/python.exe' research/bilingual/progress.py data/bilingual_pilot_v1
+& 'ai-service/.venv/Scripts/python.exe' research/bilingual/annotate.py --dataset data/bilingual_pilot_v1 --role a --reviewer-id nguoi_01 --pair CV_001__JD_001__vi
+& 'ai-service/.venv/Scripts/python.exe' research/bilingual/annotate.py --dataset data/bilingual_pilot_v1 --role b --reviewer-id nguoi_02 --pair CV_001__JD_001__vi
+& 'ai-service/.venv/Scripts/python.exe' research/bilingual/annotate.py --dataset data/bilingual_pilot_v1 --role adjudicator --reviewer-id nguoi_phan_xu --pair CV_001__JD_001__vi
+& 'ai-service/.venv/Scripts/python.exe' research/bilingual/progress.py data/bilingual_pilot_v1
 ```
 
 Đây là mã minh họa để bạn thay bằng mã người thật, không phải các người đánh giá đã có sẵn. Hai người cùng nhóm có thể làm hai phiếu độc lập; khi bất đồng nên có người hướng dẫn/chuyên gia phân xử. Công cụ không ghi đè cặp đã có nhãn; lưu CSV bằng thay thế nguyên tử để giảm nguy cơ hỏng phiếu khi bị ngắt. Chọn tập theo giao thức đã chốt trước, không tùy tiện chia từng dòng khi phân xử.
@@ -76,11 +76,11 @@ Tiến độ hiện tại: 0/36 cặp được duyệt. Công cụ để tỷ l�
 ## Chạy đánh giá thật sau khi có nhãn
 
 ```powershell
-& 'backend test/.venv/Scripts/python.exe' research/bilingual/evaluate.py --dataset data/bo_nhan_da_duyet --check-only
-& 'backend test/.venv/Scripts/python.exe' research/bilingual/evaluate.py --dataset data/bo_nhan_da_duyet --output research/runs/danh_gia_01.json
+& 'ai-service/.venv/Scripts/python.exe' research/bilingual/evaluate.py --dataset data/bo_nhan_da_duyet --check-only
+& 'ai-service/.venv/Scripts/python.exe' research/bilingual/evaluate.py --dataset data/bo_nhan_da_duyet --output research/runs/danh_gia_01.json
 ```
 
-Script mới dùng đúng các lớp trong `backend test/core`, không dùng mô hình của thư mục `ai-service` cũ. TF-IDF fit chỉ trên các văn bản train của bộ nghiên cứu; Sentence-BERT gốc và Hybrid dùng cùng cặp validation/test. Trọng số Hybrid 0,5/0,3/0,2 là cấu hình giả định được ghi lại. Ngưỡng từng phương pháp được chọn trên validation bằng lưới 0–100, bước 1, tối đa F1 rồi recall; khi hòa ưu tiên gần 50 và ngưỡng nhỏ hơn. Test không được dùng chọn ngưỡng.
+Script đánh giá dùng chung các lớp trong `ai-service/core` với dịch vụ AI. TF-IDF fit chỉ trên các văn bản train của bộ nghiên cứu; Sentence-BERT gốc và Hybrid dùng cùng cặp validation/test. Trọng số Hybrid 0,5/0,3/0,2 là cấu hình giả định được ghi lại. Ngưỡng từng phương pháp được chọn trên validation bằng lưới 0–100, bước 1, tối đa F1 rồi recall; khi hòa ưu tiên gần 50 và ngưỡng nhỏ hơn. Test không được dùng chọn ngưỡng.
 
 Kết quả lưu chỉ số chung, theo Việt/Anh, ma trận nhầm lẫn, thời gian, điểm/cosine từng cặp, hash dữ liệu và phiên bản mô hình. Hybrid thiếu thành phần phải có `abstained` và coverage; chỉ số trên phần tính được không được báo như kết quả trên toàn bộ hồ sơ. Quy ước chia cho 0 của precision/recall là 0 nếu có mẫu tính điểm; không có điểm thì chỉ số là `null`.
 

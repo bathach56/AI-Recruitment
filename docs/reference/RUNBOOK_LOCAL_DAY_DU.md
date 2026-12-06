@@ -42,7 +42,7 @@ dotnet run --project .\webAI\webAI.csproj --no-launch-profile -- --urls http://l
 Cửa sổ AI:
 
 ```powershell
-Set-Location '.\backend test'
+Set-Location '.\ai-service'
 & '.\.venv\Scripts\python.exe' -m uvicorn api:app --host 127.0.0.1 --port 8000
 ```
 
@@ -52,8 +52,8 @@ Giữ hai cửa sổ mở, đợi AI báo khởi động xong rồi truy cập w
 
 - Windows, .NET SDK 10 theo `webAI/webAI.csproj`, SQL Server LocalDB và database `AIRecruitmentDb` đã được khôi phục.
 - Mã nguồn đúng phiên bản; các gói .NET đã restore trước khi mất mạng.
-- Môi trường Python tương thích `backend test/requirements-lock.txt`. Không sao chép nguyên `.venv` sang máy khác rồi mặc định rằng sẽ chạy; tạo môi trường và cài dependency trước ngày demo.
-- Cache mô hình ở `backend test/.cache/sbert` cùng provenance, dữ liệu phát triển/danh mục kỹ năng mà dịch vụ AI đang tham chiếu. Chuẩn bị và thử trước để không cần tải mô hình lúc báo cáo.
+- Môi trường Python tương thích `ai-service/requirements-lock.txt`. Không sao chép nguyên `.venv` sang máy khác rồi mặc định rằng sẽ chạy; tạo môi trường và cài dependency trước ngày demo.
+- Cache mô hình ở `ai-service/.cache/sbert` cùng provenance, dữ liệu phát triển/danh mục kỹ năng mà dịch vụ AI đang tham chiếu. Chuẩn bị và thử trước để không cần tải mô hình lúc báo cáo.
 - Tệp thông tin tài khoản mẫu ở `webAI/App_Data/scenario-accounts.json` chỉ là bản phát tài khoản cục bộ, không phải nguồn xác thực. Mật khẩu băm thực nằm trong SQL. Mang bản phát tài khoản riêng, không đẩy lên Git.
 
 Không cần tạo lại các tài khoản/tin mẫu khi mở web. Không chạy công cụ `--replace-demo-data` để “sửa” lỗi khởi động vì công cụ đó thay dữ liệu mẫu.

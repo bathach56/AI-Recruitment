@@ -9,7 +9,7 @@ Chatbox **Hỏi AI** của ứng viên dùng Gemini API qua Python service. Khô
 3. Mở CMD và chạy (thay giá trị key trên máy của bạn):
 
 ```cmd
-cd /d "C:\Users\phucthinhtran\Desktop\AI-Recruitment\backend test"
+cd /d "C:\Users\phucthinhtran\Desktop\AI-Recruitment\ai-service"
 set GEMINI_API_KEY=THAY_BANG_API_KEY_CUA_BAN
 set GEMINI_MODEL=gemini-3.5-flash-lite
 .\.venv\Scripts\python.exe -m uvicorn api:app --host 127.0.0.1 --port 8000
@@ -47,7 +47,7 @@ node --test webAI/tests/*.test.cjs
 dotnet run --project tests/InterviewChecks/InterviewChecks.csproj
 ```
 
-Từ `backend test`: `.\.venv\Scripts\python.exe -m unittest discover -s tests -p test_interview_coach.py -v`.
+Từ `ai-service`: `.\.venv\Scripts\python.exe -m unittest discover -s tests -p test_interview_coach.py -v`.
 
 Test tự động dùng phản hồi giả lập: header key, model/role/system instruction, không lộ lỗi upstream, quota, kết quả bị chặn/cắt, đồng ý chia sẻ dữ liệu, retry và quyền. Kiểm tra thật sau cấu hình: hỏi chung, chọn CV, gợi ý tin/mở liên kết, mở lại lịch sử, thử khi tắt mạng; hai tài khoản không đọc được cuộc trò chuyện của nhau.
 

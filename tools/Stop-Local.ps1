@@ -8,7 +8,7 @@ foreach ($name in @('web','ai')) {
     $process = Get-CimInstance Win32_Process -Filter "ProcessId=$serviceId"
     if (-not $process) { Write-Host "$name da dung."; continue }
     $expected = if ($name -eq 'web') { $process.CommandLine -match '\.local-run[/\\]web[/\\]webAI.dll' } else {
-        $process.CommandLine -match 'uvicorn api:app' -and $process.ExecutablePath -eq (Join-Path $repoRoot 'backend test/.venv/Scripts/python.exe')
+        $process.CommandLine -match 'uvicorn api:app' -and $process.ExecutablePath -eq (Join-Path $repoRoot 'ai-service/.venv/Scripts/python.exe')
     }
     if (-not $expected) { throw "PID $serviceId khong con thuoc dich vu da khoi dong; khong dung tien trinh nay." }
     Stop-Process -Id $serviceId

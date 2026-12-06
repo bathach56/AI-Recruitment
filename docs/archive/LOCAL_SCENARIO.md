@@ -10,12 +10,12 @@ Nguồn fixture: `tools/DemoScenario/scenario.json`. Sáu hồ sơ và toàn b�
 
 ## Chuẩn bị trên máy mới
 
-1. Cài SQL Server LocalDB, .NET SDK tương ứng project và Python tương thích với `backend test/requirements.txt`.
+1. Cài SQL Server LocalDB, .NET SDK tương ứng project và Python tương thích với `ai-service/requirements.txt`.
 2. Build web; chạy các lệnh `--initialize-database`, `--initialize-accounts`, `--initialize-reviews` trong Development theo các hướng dẫn tài khoản và xét CV. Cấp tài khoản Recruiter `congty@recruitai.test` và mật khẩu qua biến môi trường TestAccounts, không ghi vào source.
 3. Build `tools/DemoScenario/DemoScenario.csproj`, chạy DLL với `--replace-demo-data <repository-root>`. Lệnh này có chủ đích thay bộ mẫu cũ, sao lưu trước và từ chối chạy trùng bộ tài khoản mới. Không dùng trên production.
-4. Tạo môi trường Python, cài requirements hiện có; chạy `backend test/scripts/download_sbert.py`. Script lưu revision của mô hình trong `.cache/sbert/provenance.json`.
+4. Tạo môi trường Python, cài requirements hiện có; chạy `ai-service/scripts/download_sbert.py`. Script lưu revision của mô hình trong `.cache/sbert/provenance.json`.
 5. Chạy `tools/DemoScenario/create_cvs.py` bằng Python của môi trường AI. CV có tên, kỹ năng, kinh nghiệm, dự án, học vấn và nhãn giả lập; xuất PDF cùng PNG kiểm tra trong App_Data.
-6. Khởi động web tại localhost:5132 và AI bằng `python -m uvicorn api:app --app-dir "backend test" --host 127.0.0.1 --port 8000` từ repository root.
+6. Khởi động web tại localhost:5132 và AI bằng `python -m uvicorn api:app --app-dir "ai-service" --host 127.0.0.1 --port 8000` từ repository root.
 7. Cấp `TEST_RECRUITER_PASSWORD` qua môi trường rồi chạy `node tools/DemoScenario/verify-flow.cjs --submit --analyze`. Các lần sau dùng `--analyze` nếu muốn tạo thêm đợt xét mới.
 
 Luồng kiểm tra đăng nhập bằng tài khoản thật trong SQL, upload PDF qua API riêng tư, nộp vào đúng tin, kiểm tra mỗi JD có 2 CV, chặn truy cập chéo công ty và chọn CV khác tin. Sau đó tạo 3 đợt Hybrid, chạy tuần tự cả 6 CV, kiểm tra sắp xếp điểm, lọc điểm tối thiểu và xuất XLSX. Mỗi nhóm còn chạy TF-IDF và Sentence-BERT trên một CV để xác nhận cả ba phương pháp hoạt động.

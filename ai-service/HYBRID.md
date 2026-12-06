@@ -3,7 +3,7 @@
 Chạy tại thư mục gốc project:
 
 ```powershell
-& './backend test/.venv/Scripts/python.exe' 'backend test/scripts/run_hybrid.py'
+& './ai-service/.venv/Scripts/python.exe' 'ai-service/scripts/run_hybrid.py'
 ```
 
 Thêm `--output <file JSON mới>` để lưu; file đã tồn tại sẽ không bị ghi đè.

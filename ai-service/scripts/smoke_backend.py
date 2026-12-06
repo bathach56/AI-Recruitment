@@ -10,6 +10,7 @@ import httpx
 
 LAB = Path(__file__).resolve().parents[1]
 ROOT = LAB.parent
+WEB_URL = 'http://127.0.0.1:18001'
 
 
 def wait_ready(client, url, process):
@@ -27,10 +28,17 @@ def wait_ready(client, url, process):
 
 
 def main():
+    email = os.environ.get('SMOKE_RECRUITER_EMAIL')
+    password = os.environ.get('SMOKE_RECRUITER_PASSWORD')
+    if bool(email) != bool(password):
+        raise SystemExit('Set both smoke recruiter credentials or leave both unset.')
+
     env = dict(os.environ, AiService__BaseUrl='http://127.0.0.1:18000', ASPNETCORE_ENVIRONMENT='Development')
     processes = []
     report = {'checks': []}
-    with (LAB / 'reports/backend_smoke.log').open('w', encoding='utf-8') as log, httpx.Client(timeout=60) as client:
+    output = ROOT / '.local-run'
+    output.mkdir(exist_ok=True)
+    with (output / 'backend_smoke.log').open('w', encoding='utf-8') as log, httpx.Client(timeout=60) as client:
         try:
             ai = subprocess.Popen([sys.executable, '-m', 'uvicorn', 'api:app', '--app-dir', str(LAB),
                                    '--host', '127.0.0.1', '--port', '18000'], stdout=log, stderr=log)
@@ -40,7 +48,23 @@ def main():
                                     '--urls', 'http://127.0.0.1:18001'], cwd=ROOT / 'webAI',
                                    env=env, stdout=log, stderr=log)
             processes.append(web)
-            wait_ready(client, 'http://127.0.0.1:18001/api/matching/health', web)
+            wait_ready(client, f'{WEB_URL}/api/account/session', web)
+            assert client.get(f'{WEB_URL}/api/matching/health').status_code == 401
+            report['checks'].append('Python and ASP.NET available; anonymous matching health returns 401')
+            if not email:
+                report['skipped'] = 'Authenticated matching checks require smoke recruiter credentials.'
+                (output / 'backend_smoke.json').write_text(json.dumps(report, indent=2), encoding='utf-8')
+                print(json.dumps(report, indent=2))
+                return
+
+            session = client.get(f'{WEB_URL}/api/account/session')
+            session.raise_for_status()
+            login = client.post(f'{WEB_URL}/api/account/login',
+                                headers={'X-CSRF-TOKEN': session.json()['token']},
+                                json={'email': email, 'password': password})
+            login.raise_for_status()
+            assert login.json()['role'] == 'Recruiter', 'Smoke account must have the Recruiter role'
+            client.get(f'{WEB_URL}/api/matching/health').raise_for_status()
             payload = dict(cv_text='Python\nTotal experience: 5 years', job_description='Python developer',
                            required_skills=['Python'], job_experience_years_required=3)
             for model in ('TF-IDF', 'Sentence-BERT', 'Hybrid'):
@@ -77,7 +101,7 @@ def main():
                 if process.poll() is None:
                     process.terminate()
                     process.wait(timeout=15)
-    (LAB / 'reports/backend_smoke.json').write_text(json.dumps(report, indent=2), encoding='utf-8')
+    (output / 'backend_smoke.json').write_text(json.dumps(report, indent=2), encoding='utf-8')
     print(json.dumps(report, indent=2))
 
 

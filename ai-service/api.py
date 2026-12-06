@@ -2,6 +2,7 @@
 import logging
 import hashlib
 import json
+import os
 import threading
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -62,7 +63,8 @@ class Engine:
     def __init__(self):
         self.lock = threading.Lock()
         self.skills = SkillEvidence(LAB.parent / 'data/skills_taxonomy.json')
-        self.sbert = SbertBaseline(LAB / '.cache/sbert')
+        model_dir = os.environ.get('RECRUITMENT_SBERT_MODEL')
+        self.sbert = SbertBaseline(Path(model_dir) if model_dir else LAB / '.cache/sbert')
         corpus = sorted((LAB.parent / 'data/development_v1/cvs').glob('*.txt')) + sorted(
             (LAB.parent / 'data/development_v1/jds').glob('*.txt'))
         dataset = LAB.parent / 'data/development_v1'

@@ -31,7 +31,7 @@ Nhãn thử và điểm CV–JD không chứng minh độ chính xác mô hình.
 Từ thư mục gốc dự án, chạy một lần:
 
 ```powershell
-& '.\backend test\.venv\Scripts\python.exe' -X utf8 tools/Setup-Ocr.py
+& '.\ai-service\.venv\Scripts\python.exe' -X utf8 tools/Setup-Ocr.py
 ```
 
 Công cụ tải dữ liệu ngôn ngữ Anh/Việt từ phiên bản cố định của kho Tesseract chính thức vào `.cache/ocr/tessdata` (không commit). PyMuPDF 1.28.2 hiện có dùng bộ máy Tesseract tích hợp, không thêm package Python. Có thể chỉ định thư mục khác bằng `TESSDATA_PREFIX`, phải chứa cả `eng.traineddata` và `vie.traineddata`. Khởi động lại Python sau cài đặt.
@@ -45,7 +45,7 @@ Trích xuất kinh nghiệm hỗ trợ trường có nhãn (năm/tháng), hoặc
 - [Xử lý nhóm CV](reference/BATCH_CV.md).
 - [Lưu đợt xét, bộ lọc và Excel](reference/SAVED_CV_REVIEWS.md).
 - [Local, SQL, sao lưu và khôi phục chi tiết](reference/RUNBOOK_LOCAL_DAY_DU.md).
-- [API dịch vụ AI đang dùng](../backend%20test/BACKEND_API.md).
+- [API dịch vụ AI đang dùng](../ai-service/BACKEND_API.md).
 - [Rà soát chatbox nhánh anhkhang và phác thảo ứng viên](reference/CHATBOX_REVIEW_VA_PHAC_THAO.md).
 
 ## Tài liệu cũ

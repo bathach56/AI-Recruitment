@@ -13,11 +13,11 @@
 Từ thư mục gốc project, không cần activate môi trường:
 
 ```powershell
-& './backend test/.venv/Scripts/python.exe' './backend test/scripts/day1_audit.py'
-& './backend test/.venv/Scripts/python.exe' './backend test/scripts/preview_pair.py'
+& './ai-service/.venv/Scripts/python.exe' './ai-service/scripts/day1_audit.py'
+& './ai-service/.venv/Scripts/python.exe' './ai-service/scripts/preview_pair.py'
 ```
 
-Để tái tạo môi trường trên máy khác: dùng Python đã cài để chạy `python -m venv "backend test/.venv"`. Hai script ngày 1 chỉ dùng thư viện chuẩn, chưa cần pip install. Trên máy hiện tại lệnh `python` trong PATH từng trỏ tới WindowsApps và không chạy được; dùng đường dẫn `.venv` như trên.
+Để tái tạo môi trường trên máy khác: dùng Python đã cài để chạy `python -m venv "ai-service/.venv"`. Hai script ngày 1 chỉ dùng thư viện chuẩn, chưa cần pip install. Trên máy hiện tại lệnh `python` trong PATH từng trỏ tới WindowsApps và không chạy được; dùng đường dẫn `.venv` như trên.
 
 Môi trường này **mới sẵn sàng cho kiểm kê**, chưa được xác minh cho ML. Chưa cài scikit-learn, Sentence Transformers, PyTorch, PyMuPDF hoặc python-docx vào môi trường riêng; chưa tải model, kiểm tra GPU hay inference. Khi tới bước cần thư viện sẽ kiểm tra hỗ trợ Python/platform, cài dependency thực sự cần và khóa phiên bản đã chạy được. Nếu cần Python khác cho ML, tạo lại môi trường có kiểm soát; không mặc định Python 3.14 tương thích mọi gói.
 

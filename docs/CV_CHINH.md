@@ -12,7 +12,7 @@
 
 - Gợi ý hiện dựa trên kỹ năng khai báo trong tin tuyển dụng: ưu tiên tỷ lệ kỹ năng trùng, sau đó số kỹ năng trùng. Đây là gợi ý dựa trên từ khóa, chưa phải đánh giá ngữ nghĩa, kinh nghiệm hay quyết định tuyển dụng; không phải chỉ số accuracy.
 - Không gọi Gemini để gợi ý. DOCX đọc tại backend .NET, PDF dùng endpoint trích xuất của dịch vụ Python đang có.
-- PDF scan chưa có OCR. Khi không đọc được CV hoặc Python không hoạt động, giao diện báo lỗi; không tạo điểm hoặc gợi ý giả.
+- PDF scan dùng OCR tiếng Việt và tiếng Anh trên máy khi đã cài dữ liệu ngôn ngữ. Nếu trích xuất thất bại hoặc dịch vụ Python không chạy, giao diện hiển thị lỗi.
 - Word `.doc` cần chuyển thành `.docx` trước khi tải lên.
 - Xóa CV chính không tự chọn một CV khác. CV đã dùng để ứng tuyển vẫn không được xóa theo quy tắc hiện có.
 - Nội dung biểu mẫu chưa lưu sẽ mất khi rời trang.

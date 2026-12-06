@@ -8,17 +8,17 @@ Mở web local: nhấp đúp **MO_WEB_LOCAL.cmd** hoặc xem [hướng dẫn ch�
 
 Hiện trạng sau dọn dữ liệu 11/11/2026: [tổng kết chức năng và kiểm tra](docs/TONG_KET_HIEN_TRANG_2026_11_11.md), [bộ 5 lĩnh vực hiện tại](docs/BO_TEST_5_LINH_VUC.md), [tài khoản](docs/ACCOUNTS.md). Các số liệu kiểm tra ở phần Status bên dưới thuộc lần bàn giao trước; dùng tổng kết mới để xem kết quả kiểm tra hiện tại.
 
-Start with [AI handoff](backend%20test/HANDOFF.md) and [API runbook](backend%20test/BACKEND_API.md).
-The verified API entry point is `backend test/api.py`; the older `ai-service/app.py` is retained as legacy code and must not be used for the verified demo or research metrics.
+Start with [AI handoff](ai-service/HANDOFF.md) and [API runbook](ai-service/BACKEND_API.md).
+The Python AI service runs from `ai-service/api.py`. ASP.NET in `webAI/` handles the recruitment application, authorization and SQL Server. Python handles document extraction and CV–JD analysis.
 
 ## Local environment
 
 From the repository root, with Python 3.14 and .NET 10 installed:
 
 ```powershell
-python -m venv 'backend test/.venv'
-& './backend test/.venv/Scripts/python.exe' -m pip install -r 'backend test/requirements-lock.txt'
-& './backend test/.venv/Scripts/python.exe' 'backend test/scripts/download_sbert.py'
+python -m venv 'ai-service/.venv'
+& './ai-service/.venv/Scripts/python.exe' -m pip install -r 'ai-service/requirements-lock.txt'
+& './ai-service/.venv/Scripts/python.exe' 'ai-service/scripts/download_sbert.py'
 dotnet restore webAI/webAI.csproj
 ```
 

@@ -3,7 +3,7 @@ $ErrorActionPreference = 'Stop'
 $repoRoot = Split-Path $PSScriptRoot -Parent
 $runtimeRoot = Join-Path $repoRoot '.local-run'
 $webRoot = Join-Path $repoRoot 'webAI'
-$aiRoot = Join-Path $repoRoot 'backend test'
+$aiRoot = Join-Path $repoRoot 'ai-service'
 New-Item -ItemType Directory -Path $runtimeRoot -Force | Out-Null
 
 function Test-Endpoint([string]$Url) {

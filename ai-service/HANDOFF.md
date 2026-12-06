@@ -10,10 +10,10 @@ không phải backend nghiệp vụ hoặc bản sẵn sàng triển khai công 
 
 ```powershell
 # Chạy từ gốc project sau khi bật hai service
-curl.exe --fail-with-body -H "Content-Type: application/json" --data-binary "@backend test/examples/match.json" http://127.0.0.1:5000/api/matching/analyze
+curl.exe --fail-with-body -H "Content-Type: application/json" --data-binary "@ai-service/examples/match.json" http://127.0.0.1:5000/api/matching/analyze
 
 # Upload file thật; cv_text trong JSON bị bỏ qua khi dùng endpoint này
-curl.exe --fail-with-body -F "file=@data/sample_cvs/CV_NguyenVanAn_Senior_DotNet.docx" -F "request_json=<backend test/examples/match.json" http://127.0.0.1:5000/api/matching/analyze-file
+curl.exe --fail-with-body -F "file=@data/sample_cvs/CV_NguyenVanAn_Senior_DotNet.docx" -F "request_json=<ai-service/examples/match.json" http://127.0.0.1:5000/api/matching/analyze-file
 ```
 
 Mẫu request dùng JD Python để kiểm tra contract; không phải JD chuẩn của CV .NET

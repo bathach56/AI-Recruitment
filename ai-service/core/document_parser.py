@@ -21,8 +21,17 @@ def ocr_page(page):
     # Bound rendered image allocation before calling the native OCR engine.
     if page.rect.width * page.rect.height * (200 / 72) ** 2 > 24_000_000:
         raise ParseError('ocr_limit', 'Trang PDF quá lớn để OCR; giảm kích thước trang rồi thử lại.')
+    tessdata = str(directory)
+    if os.name == 'nt' and not tessdata.isascii():
+        try:
+            relative = os.path.relpath(directory)
+            if relative.isascii():
+                tessdata = relative
+        except ValueError:
+            # Windows cannot compute relative paths across drives.
+            pass
     try:
-        textpage = page.get_textpage_ocr(language='eng+vie', dpi=200, full=True, tessdata=str(directory))
+        textpage = page.get_textpage_ocr(language='eng+vie', dpi=200, full=True, tessdata=tessdata)
         return page.get_text('text', textpage=textpage, sort=True).strip()
     except Exception as exc:
         LOG.exception('Local OCR failed on page %s', page.number + 1)
@@ -107,7 +116,7 @@ def parse_bytes(content: bytes, filename: str) -> dict:
     except ParseError:
         raise
     except ImportError as exc:
-        raise ParseError('missing_dependency', 'Thiếu thư viện parser; cài requirements.txt của backend test.') from exc
+        raise ParseError('missing_dependency', 'Thiếu thư viện parser; cài requirements.txt của ai-service.') from exc
     except Exception as exc:
         raise ParseError('invalid_file', 'Không thể đọc tài liệu; file có thể hỏng hoặc sai định dạng.') from exc
     text = '\n'.join(segment['text'] for segment in segments)

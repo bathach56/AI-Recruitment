@@ -37,7 +37,7 @@ Nguồn dữ liệu: `tools/DemoScenario/five-sectors.json`. CV PDF/PNG: `webAI/
 Không chạy lại các lệnh sau nếu chỉ muốn mở web: chúng **xóa toàn bộ dữ liệu hoạt động**, sau khi sao lưu. Dừng web trước khi chạy để tránh ghi đồng thời.
 
 ```powershell
-& '.\backend test\.venv\Scripts\python.exe' tools/DemoScenario/create_cvs.py --five-sectors
+& '.\ai-service\.venv\Scripts\python.exe' tools/DemoScenario/create_cvs.py --five-sectors
 dotnet build tools/DemoScenario/DemoScenario.csproj -p:UseAppHost=false -o .preview-build-check/five-sectors
 dotnet .preview-build-check/five-sectors/DemoScenario.dll --reset-five-sectors (Get-Location).Path --confirm-reset
 ```

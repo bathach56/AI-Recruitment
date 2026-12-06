@@ -45,7 +45,7 @@ def main():
         if any(not isinstance(s,str) or not s.strip() or len(s)>200 for s in job['required_skills']+job['nice_to_have_skills']):raise ValueError('Tên kỹ năng JD không hợp lệ: '+group)
     if args.check_only:print('Đầu vào đã đủ; chưa chạy mô hình hoặc xuất chỉ số.');return 0
     if args.output is None or args.output.exists():raise ValueError('Cần đường dẫn đầu ra mới để giữ nguyên kết quả cũ.')
-    sys.path.insert(0,str(ROOT/'backend test'))
+    sys.path.insert(0,str(ROOT/'ai-service'))
     from core.sbert_baseline import SbertBaseline
     from core.tfidf_baseline import TfidfBaseline
     from core.text_features import SkillEvidence
@@ -55,7 +55,7 @@ def main():
         for field in ['cv_text_path','jd_text_path']:texts[row[field]]=Path(row[field]).read_text(encoding='utf-8')
     fit_paths=sorted({r[k] for r in train for k in ['cv_text_path','jd_text_path']})
     tfidf=TfidfBaseline().fit(texts[path] for path in fit_paths)
-    semantic=SbertBaseline(ROOT/'backend test/.cache/sbert');skills=SkillEvidence(ROOT/'data/skills_taxonomy.json')
+    semantic=SbertBaseline(ROOT/'ai-service/.cache/sbert');skills=SkillEvidence(ROOT/'data/skills_taxonomy.json')
     models={'Sentence-BERT':semantic}
     if args.candidate_model:
         training_path=args.candidate_model.parent/'training_report.json';training=json.loads(training_path.read_text(encoding='utf-8'))

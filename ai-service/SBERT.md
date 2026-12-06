@@ -20,15 +20,15 @@ Cách chia đoạn và tổng hợp là giả định kỹ thuật ban đầu, c
 
 ```powershell
 # Cần internet khi tải model lần đầu
-& './backend test/.venv/Scripts/python.exe' './backend test/scripts/download_sbert.py'
+& './ai-service/.venv/Scripts/python.exe' './ai-service/scripts/download_sbert.py'
 
 # Inference local: cặp mặc định CV_001 / JOB_001
-& './backend test/.venv/Scripts/python.exe' './backend test/scripts/run_sbert.py'
+& './ai-service/.venv/Scripts/python.exe' './ai-service/scripts/run_sbert.py'
 
 # Output phải là tên file chưa tồn tại
-& './backend test/.venv/Scripts/python.exe' './backend test/scripts/run_sbert.py' --output './research/backend_test/sbert_dev_v1/result.json'
+& './ai-service/.venv/Scripts/python.exe' './ai-service/scripts/run_sbert.py' --output './research/backend_test/sbert_dev_v1/result.json'
 
-& './backend test/.venv/Scripts/python.exe' -m unittest discover -s './backend test/tests' -v
+& './ai-service/.venv/Scripts/python.exe' -m unittest discover -s './ai-service/tests' -v
 ```
 
 Thiếu model, thiếu thư viện hoặc inference lỗi thì dừng với lỗi; không fallback thành keyword matching. `.cache/` đã được ignore, không đưa weights vào Git. Không sửa `.venv`/cache của ứng dụng chính.
@@ -58,8 +58,12 @@ TF-IDF cho cùng cặp khoảng 34.91/100 còn SBERT khoảng 82.97/100: thang �
 
 `scripts/check_environment.py` đã chạy: import các thư viện, phép tính Pandas, vẽ PNG Matplotlib trong bộ nhớ và FastAPI TestClient đều đạt; `pip check` không có dependency bị lỗi. Starlette có cảnh báo deprecation của httpx trong TestClient nhưng kiểm tra vẫn đạt; chưa nâng/chuyển thư viện chỉ để bỏ cảnh báo.
 
-Dependencies chính ở requirements.txt; toàn bộ phiên bản môi trường hiện tại ở requirements-lock.txt. Cài chính xác trên môi trường Python/platform tương thích bằng `python -m pip install -r "backend test/requirements-lock.txt"`. Báo cáo môi trường: `reports/environment_current.json`. ipykernel đã cài nhưng chưa mở notebook UI hay đăng ký kernel toàn máy; trong VS Code chọn Python `.venv/Scripts/python.exe` của backend test.
+Dependencies chính ở requirements.txt; toàn bộ phiên bản môi trường hiện tại ở requirements-lock.txt. Cài chính xác trên môi trường Python/platform tương thích bằng `python -m pip install -r "ai-service/requirements-lock.txt"`. Báo cáo môi trường: `reports/environment_current.json`. ipykernel đã cài nhưng chưa mở notebook UI hay đăng ký kernel toàn máy; trong VS Code chọn Python `.venv/Scripts/python.exe` của ai-service.
 
 Pandas/Matplotlib phục vụ nghiên cứu; FastAPI/Uvicorn/python-multipart được cài sẵn theo yêu cầu người dùng, chưa có nghĩa AI service chính đã tích hợp xong.
 
 Chưa có Precision/Recall/F1 vì nhãn/tập test độc lập chưa được khóa. Dữ liệu demo vẫn là fixture phát triển giả lập.
+
+### Optional model override
+
+Set the Python API process environment variable `RECRUITMENT_SBERT_MODEL` to a local Sentence-Transformer model directory to evaluate or serve a trained model. With the variable unset, the API uses its existing `.cache/sbert` location. Restart the Python service after changing the model path.

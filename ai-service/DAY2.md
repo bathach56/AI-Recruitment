@@ -21,8 +21,8 @@
 Từ thư mục gốc:
 
 ```powershell
-& './backend test/.venv/Scripts/python.exe' './backend test/scripts/prepare_dataset.py' --validate
-& './backend test/.venv/Scripts/python.exe' -m unittest discover -s './backend test/tests' -v
+& './ai-service/.venv/Scripts/python.exe' './ai-service/scripts/prepare_dataset.py' --validate
+& './ai-service/.venv/Scripts/python.exe' -m unittest discover -s './ai-service/tests' -v
 ```
 
 Kết quả: validate 200 cặp thành công; 5/5 tests đạt, kiểm tra nhãn khởi tạo trống, hash nguồn, từ chối ID trùng, phát hiện văn bản/sai liên kết bị thay đổi và không ghi đè khi chạy lại.
@@ -30,7 +30,7 @@ Kết quả: validate 200 cặp thành công; 5/5 tests đạt, kiểm tra nhãn
 Lệnh tạo đã chạy một lần:
 
 ```powershell
-& './backend test/.venv/Scripts/python.exe' './backend test/scripts/prepare_dataset.py'
+& './ai-service/.venv/Scripts/python.exe' './ai-service/scripts/prepare_dataset.py'
 ```
 
 Lệnh này từ chối chạy lại vào thư mục tồn tại, kể cả khi nhãn còn trống. Dùng `--validate` để kiểm tra; dùng version đầu ra mới khi thực sự cần tạo lại. Không xóa công việc người gán nhãn.

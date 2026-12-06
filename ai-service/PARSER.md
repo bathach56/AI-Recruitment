@@ -19,18 +19,18 @@ Từ thư mục gốc project:
 
 ```powershell
 # Mặc định đọc CV_001 từ demo_pair.json
-& './backend test/.venv/Scripts/python.exe' './backend test/scripts/parse_cv.py'
+& './ai-service/.venv/Scripts/python.exe' './ai-service/scripts/parse_cv.py'
 
 # Đọc file riêng (thay đường dẫn ví dụ bằng file thực tế)
-& './backend test/.venv/Scripts/python.exe' './backend test/scripts/parse_cv.py' 'D:/CV/cv.pdf'
+& './ai-service/.venv/Scripts/python.exe' './ai-service/scripts/parse_cv.py' 'D:/CV/cv.pdf'
 
 # Lưu bằng chứng vào file mới; từ chối ghi đè kết quả cũ
-& './backend test/.venv/Scripts/python.exe' './backend test/scripts/parse_cv.py' --output './backend test/reports/cv001_second_run.json'
+& './ai-service/.venv/Scripts/python.exe' './ai-service/scripts/parse_cv.py' --output './ai-service/reports/cv001_second_run.json'
 
-& './backend test/.venv/Scripts/python.exe' -m unittest discover -s './backend test/tests' -v
+& './ai-service/.venv/Scripts/python.exe' -m unittest discover -s './ai-service/tests' -v
 ```
 
-Dependencies đã cài và khóa trong `requirements.txt`: PyMuPDF 1.28.2, python-docx 1.2.0, lxml 6.1.3, typing_extensions 4.16.0. Muốn tái tạo: dùng Python của môi trường riêng chạy `-m pip install -r "backend test/requirements.txt"`. Chỉ thư viện parser đã được xác minh, chưa có thư viện/model ML.
+Dependencies đã cài và khóa trong `requirements.txt`: PyMuPDF 1.28.2, python-docx 1.2.0, lxml 6.1.3, typing_extensions 4.16.0. Muốn tái tạo: dùng Python của môi trường riêng chạy `-m pip install -r "ai-service/requirements.txt"`. Chỉ thư viện parser đã được xác minh, chưa có thư viện/model ML.
 
 ## Kết quả đã kiểm chứng
 

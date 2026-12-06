@@ -2,6 +2,9 @@
 
 Thực hiện tại thư mục gốc dự án. Muốn bắt đầu đọc tài liệu, xem [mục lục](README.md).
 
+Nếu đây là lần chạy đầu tiên sau khi cập nhật từ cấu trúc cũ, tạo môi trường
+Python trong `ai-service/.venv` và tải model theo [README ở gốc dự án](../README.md).
+
 ## Mở và dừng
 
 Nhấp đúp **MO_WEB_LOCAL.cmd**, hoặc chạy:
@@ -36,7 +39,7 @@ Mở hai cửa sổ PowerShell ở gốc dự án:
 
 ```powershell
 # Cửa sổ 2: AI
-Set-Location '.\backend test'
+Set-Location '.\ai-service'
 & '.\.venv\Scripts\python.exe' -m uvicorn api:app --host 127.0.0.1 --port 8000
 ```
 
@@ -44,7 +47,7 @@ Giữ hai cửa sổ mở; nhấn Ctrl+C để dừng từng dịch vụ.
 
 ## Điều kiện và dữ liệu
 
-Cần Windows, .NET SDK 10, SQL Server LocalDB với `AIRecruitmentDb`, môi trường Python và mô hình ở `backend test/.cache/sbert`. Cài môi trường/mô hình trên máy mới theo [README dự án](../README.md); không sao chép `.venv` rồi mặc định sẽ chạy.
+Cần Windows, .NET SDK 10, SQL Server LocalDB với `AIRecruitmentDb`, môi trường Python và mô hình ở `ai-service/.cache/sbert`. Cài môi trường/mô hình trên máy mới theo [README dự án](../README.md); không sao chép `.venv` rồi mặc định sẽ chạy.
 
 Tài khoản, JD, CV nhị phân và kết quả được lưu trong SQL. Không cần tạo lại bộ mẫu khi mở web. **Không chạy lệnh reset dữ liệu để sửa lỗi khởi động.** Xem [bộ test 5 lĩnh vực](BO_TEST_5_LINH_VUC.md).
 

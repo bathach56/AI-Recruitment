@@ -1,4 +1,16 @@
-# Backend test — Roadmap lõi AI Recruitment
+# Dịch vụ AI Recruitment
+
+`api.py` là điểm chạy dịch vụ Python. `core/` chứa phần đọc tài liệu và
+so khớp CV với JD. Xem [BACKEND_API.md](BACKEND_API.md) để chạy API và
+[hướng dẫn chạy local](../docs/CHAY_LOCAL.md) để mở cả ứng dụng.
+
+Chạy kiểm thử từ thư mục gốc dự án:
+
+```powershell
+& './ai-service/.venv/Scripts/python.exe' -m unittest discover -s ai-service/tests -q
+```
+
+## Lịch sử phát triển
 
 **Bàn giao cho đồng đội:** bắt đầu tại [HANDOFF.md](HANDOFF.md), có danh sách
 file ASP.NET đã sửa, request mẫu, quy tắc đọc response và phần SQL/phân quyền/UI
@@ -32,7 +44,8 @@ Trạng thái: đã chạy ngày 1 và hoàn thành phần chuẩn bị kỹ thu
 
 Xây dựng một khu vực thử nghiệm độc lập cho CV–JD matching, giải thích được quá trình xử lý và đánh giá bằng dữ liệu thật. Khi đạt các tiêu chí bên dưới mới tích hợp vào ứng dụng chính. Thư mục này tập trung Python AI, không thay thế ASP.NET Core backend của đồ án.
 
-Đọc `../AGENTS.md` trước khi làm việc. Không sửa `../ai-service/` hoặc `../webAI/` trong giai đoạn thử nghiệm nếu chưa có yêu cầu tích hợp. Không làm đăng nhập, phân quyền, quản lý tuyển dụng, database nghiệp vụ hoặc dashboard quản trị ở đây.
+Đọc `../AGENTS.md` trước khi làm việc. ASP.NET trong `webAI/` phụ trách
+đăng nhập, phân quyền, quản lý tuyển dụng và dữ liệu nghiệp vụ.
 
 Hai tuần là thời gian mục tiêu, không phải cam kết hoàn thành bất kể chất lượng dữ liệu. Không bỏ kiểm chứng hoặc tạo số liệu để kịp lịch.
 
@@ -63,7 +76,7 @@ Chưa mặc định đưa fine-tuning vào phạm vi hai tuần. Cần xác nh�
 Đây là cấu trúc dự kiến, các module dưới đây chưa được tạo:
 
 ```text
-backend test/
+ai-service/
   README.md              Roadmap và trạng thái
   requirements.txt       Dependency thực sự cần, ghi phiên bản đã kiểm chứng
   core/                  Parser, preprocessing, TF-IDF, SBERT, skill/experience, Hybrid
@@ -105,7 +118,8 @@ Lõi tính toán phải chạy trực tiếp được, không phụ thuộc HTTP
 - [ ] Input/output đã thống nhất với đồng đội, đối chiếu DTO/API sẵn có trước khi thay đổi.
 - [ ] Có bộ CV–JD cố định để kiểm tra tương đương trước/sau tích hợp.
 
-Tích hợp bằng cách chuyển module lõi đã kiểm chứng sang `../ai-service/` và bổ sung lớp gọi API mỏng, không viết lại thuật toán bằng C#. Migrate kiểm thử theo module. Sau khi chuyển, khu vực thử nghiệm import lõi chính hoặc chỉ giữ script thử; không tiếp tục duy trì hai bản thuật toán. Kiểm tra qua HTTP, timeout, upload và đường dẫn tài nguyên vẫn bắt buộc vì chạy độc lập chưa bảo đảm tích hợp thành công.
+ASP.NET gọi dịch vụ qua HTTP. Các script nghiên cứu dùng chung mã lõi trong
+`core/`. Khi thay đổi API, kiểm tra cả HTTP, timeout, upload và đường dẫn tài nguyên.
 
 ## Bước tiếp theo
 

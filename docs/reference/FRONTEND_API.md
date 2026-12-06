@@ -8,7 +8,7 @@ Không cần npm install hay frontend build riêng.
 ## Chạy
 
 Thiết lập Python/model và khởi động hai service theo
-[`backend test/BACKEND_API.md`](../../backend%20test/BACKEND_API.md).
+[`ai-service/BACKEND_API.md`](../../ai-service/BACKEND_API.md).
 Mở frontend qua máy chủ ASP.NET, không mở HTML bằng `file://`:
 
 - `/` hoặc `/index.html`: trang chủ.

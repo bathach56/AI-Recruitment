@@ -5,7 +5,7 @@
 Chạy từ thư mục gốc project sau khi lưu các phiếu:
 
 ```powershell
-& './backend test/.venv/Scripts/python.exe' 'backend test/scripts/audit_annotations.py'
+& './ai-service/.venv/Scripts/python.exe' 'ai-service/scripts/audit_annotations.py'
 ```
 
 Thêm `--output <file JSON mới>` để lưu hàng đợi rà soát từng cặp. Công cụ chỉ đọc

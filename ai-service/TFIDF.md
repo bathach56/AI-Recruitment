@@ -10,19 +10,19 @@ Lần làm trước bị gián đoạn sau khi chạy tests/demo, trước khi c
 
 ```powershell
 # Cặp mặc định CV_001 / JOB_001, không ghi đè kết quả cũ
-& './backend test/.venv/Scripts/python.exe' './backend test/scripts/run_tfidf.py'
+& './ai-service/.venv/Scripts/python.exe' './ai-service/scripts/run_tfidf.py'
 
 # Thử cặp khác trong bộ development
-& './backend test/.venv/Scripts/python.exe' './backend test/scripts/run_tfidf.py' --cv-id CV_003 --job-id JOB_001
+& './ai-service/.venv/Scripts/python.exe' './ai-service/scripts/run_tfidf.py' --cv-id CV_003 --job-id JOB_001
 
 # Lưu lần chạy mới: thư mục output phải chưa tồn tại
-& './backend test/.venv/Scripts/python.exe' './backend test/scripts/run_tfidf.py' --output './research/backend_test/tfidf_dev_v2'
+& './ai-service/.venv/Scripts/python.exe' './ai-service/scripts/run_tfidf.py' --output './research/backend_test/tfidf_dev_v2'
 
-& './backend test/.venv/Scripts/python.exe' -m unittest discover -s './backend test/tests' -v
-& './backend test/.venv/Scripts/python.exe' -m pip check
+& './ai-service/.venv/Scripts/python.exe' -m unittest discover -s './ai-service/tests' -v
+& './ai-service/.venv/Scripts/python.exe' -m pip check
 ```
 
-Để cài lại trong môi trường riêng: `python -m pip install -r "backend test/requirements.txt"` bằng đúng Python của môi trường đó. Chưa có dependency SBERT hoặc model weights.
+Để cài lại trong môi trường riêng: `python -m pip install -r "ai-service/requirements.txt"` bằng đúng Python của môi trường đó. Chưa có dependency SBERT hoặc model weights.
 
 ## Nó thực sự làm gì?
 

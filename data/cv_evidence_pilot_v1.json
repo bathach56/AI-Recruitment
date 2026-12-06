@@ -1,0 +1,35 @@
+{
+  "train": [
+    ["Ba năm phát triển REST API bằng ASP.NET Core và triển khai dịch vụ .NET lên máy chủ.", "Backend .NET: tối thiểu 2 năm viết và triển khai REST API bằng ASP.NET Core.", 2],
+    ["Duy trì pipeline dữ liệu Python và Airflow trong 3 năm; phụ trách vận hành hằng ngày.", "Data Engineer: vận hành pipeline Airflow và Python, tối thiểu 2 năm.", 2],
+    ["Built and maintained React applications in production for four years.", "Frontend engineer with at least three years of production React work.", 2],
+    ["Dùng ASP.NET Core làm đồ án hai tháng; kinh nghiệm nghề nghiệp chủ yếu hỗ trợ IT.", "Tuyển backend .NET với 2 năm ASP.NET Core thực tế.", 1],
+    ["Một năm viết script Python trong công việc; chưa từng vận hành Airflow.", "Kỹ sư dữ liệu cần hai năm Python và kinh nghiệm vận hành Airflow.", 1],
+    ["Completed a React course and built a personal dashboard. No commercial frontend work.", "Seeking an engineer experienced shipping React applications for customers.", 1],
+    ["Ba năm vận hành kho và đối soát tồn kho. Mong muốn chuyển sang lập trình .NET.", "ASP.NET Core developer cần có kinh nghiệm phát triển REST API.", 0],
+    ["Chuyên viên kế toán; Airflow và Python chỉ xuất hiện trong mô tả công việc mong muốn.", "Tuyển Data Engineer vận hành hệ thống Python và Airflow.", 0],
+    ["Three years working as a dentist. No frontend development experience.", "Hiring a React frontend engineer with commercial development experience.", 0]
+  ],
+  "validation": [
+    ["Bốn năm xây dựng và trực vận hành dịch vụ Spring Boot trên môi trường production.", "Java backend cần ba năm triển khai dịch vụ Spring Boot thực tế.", 2],
+    ["Designed and operated AWS infrastructure with Terraform for five years.", "Cloud engineer: three years provisioning AWS through Terraform.", 2],
+    ["Trực tiếp chạy phỏng vấn người dùng, thiết kế Figma và bàn giao sản phẩm trong 3 năm.", "Product designer cần 2 năm nghiên cứu người dùng và thiết kế Figma.", 2],
+    ["Có sáu tháng bảo trì API Java; mới thử Spring Boot trong dự án cá nhân.", "Yêu cầu hai năm bảo trì API Spring Boot cho khách hàng.", 1],
+    ["Automated AWS staging with Terraform for six months, with no production ownership.", "Two years managing production AWS infrastructure with Terraform required.", 1],
+    ["Thiết kế giao diện bằng Figma trong kỳ thực tập; chưa phỏng vấn người dùng.", "UX Designer: ưu tiên có kinh nghiệm Figma và nghiên cứu người dùng.", 1],
+    ["Nhân viên lễ tân, chưa dùng Java hay Spring Boot.", "Cần lập trình viên Java Spring Boot từng xây dựng API.", 0],
+    ["Edited podcasts for four years; Terraform appears only in a course wishlist.", "Operate AWS environments using Terraform in production.", 0],
+    ["Nhân viên bảo trì máy móc, chưa từng làm thiết kế giao diện.", "Product Designer phụ trách nghiên cứu người dùng và thiết kế Figma.", 0]
+  ],
+  "test": [
+    ["Ba năm tạo và bảo trì bộ kiểm thử giao diện bằng Playwright, tích hợp vào CI của công ty.", "QA automation cần ít nhất 2 năm viết Playwright và tích hợp CI.", 2],
+    ["Built and shipped Android features in Kotlin for four years, including releases to Google Play.", "Android role: three years delivering production Kotlin applications.", 2],
+    ["Hai năm phân tích chiến dịch quảng cáo bằng BigQuery, tự viết truy vấn và báo cáo hằng tuần.", "Marketing analyst cần một năm phân tích dữ liệu thực tế bằng BigQuery.", 2],
+    ["Đã viết vài kịch bản Playwright cho khóa học; ở công ty chỉ kiểm thử thủ công.", "QA engineer cần kinh nghiệm thực tế viết và duy trì Playwright trong CI.", 1],
+    ["One year maintaining an Android app in Kotlin and no release ownership.", "Kotlin engineer with three years shipping Android releases.", 1],
+    ["Thực tập phân tích marketing, biết viết SQL cơ bản nhưng chưa dùng BigQuery.", "Chuyên viên marketing cần thao tác BigQuery và xây dựng báo cáo định kỳ.", 1],
+    ["Quản lý nhà hàng 5 năm. Chưa từng viết mã kiểm thử tự động.", "QA automation cần xây dựng Playwright test suite.", 0],
+    ["Managed payroll; Kotlin is only mentioned as a subject I plan to study.", "Android developer to build and release apps using Kotlin.", 0],
+    ["Năm năm bán hàng trực tiếp. BigQuery được nhắc trong danh sách công nghệ muốn học.", "Marketing analyst phụ trách SQL trên BigQuery và báo cáo hiệu quả quảng cáo.", 0]
+  ]
+}

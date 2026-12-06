@@ -13,4 +13,4 @@ Nguồn giả lập và giới hạn theo `../README.md`. Bản TXT được t�
 
 Script tạo dữ liệu từ chối ghi đè thư mục đã tồn tại để bảo vệ công việc gán nhãn. Nếu thay nguồn, tạo version mới; không sửa văn bản/hash để làm kiểm tra pass.
 
-Hướng dẫn gán nhãn: `../../backend test/ANNOTATION_GUIDE.md`. Những file nhãn và ghi chú chỉ dùng đánh giá, không đưa vào vectorizer/embedding.
+Hướng dẫn gán nhãn: `../../ai-service/ANNOTATION_GUIDE.md`. Những file nhãn và ghi chú chỉ dùng đánh giá, không đưa vào vectorizer/embedding.

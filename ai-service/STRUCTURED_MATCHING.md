@@ -3,8 +3,8 @@
 Chạy từ thư mục gốc project:
 
 ```powershell
-& './backend test/.venv/Scripts/python.exe' 'backend test/scripts/run_structured.py'
-& './backend test/.venv/Scripts/python.exe' -m unittest discover -s 'backend test/tests' -p test_structured.py -v
+& './ai-service/.venv/Scripts/python.exe' 'ai-service/scripts/run_structured.py'
+& './ai-service/.venv/Scripts/python.exe' -m unittest discover -s 'ai-service/tests' -p test_structured.py -v
 ```
 
 Thêm `--output <đường dẫn JSON mới>` để lưu kết quả; không ghi đè file cũ.

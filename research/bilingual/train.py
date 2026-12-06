@@ -27,10 +27,10 @@ def main():
     import torch
     from torch.nn import functional as F
     from sentence_transformers import SentenceTransformer
-    sys.path.insert(0,str(ROOT/'backend test'))
+    sys.path.insert(0,str(ROOT/'ai-service'))
     from core.sbert_baseline import chunk_text
     from core.text_features import preprocess
-    base=ROOT/'backend test/.cache/sbert';provenance=json.loads((base/'provenance.json').read_text(encoding='utf-8'))
+    base=ROOT/'ai-service/.cache/sbert';provenance=json.loads((base/'provenance.json').read_text(encoding='utf-8'))
     if args.device=='cuda' and not torch.cuda.is_available():raise ValueError('Không có CUDA; hãy chọn CPU rõ ràng nếu muốn tiếp tục.')
     random.seed(args.seed);torch.manual_seed(args.seed);torch.set_num_threads(4)
     model=SentenceTransformer(str(base),device=args.device,local_files_only=True,trust_remote_code=False)

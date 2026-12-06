@@ -1,4 +1,4 @@
-"""Read-only source inventory. Outputs stay in backend test/reports; no model runs."""
+"""Read-only source inventory. Outputs stay in ai-service/reports; no model runs."""
 import argparse
 import csv
 import hashlib

@@ -50,10 +50,10 @@ Không cần Excel. Mở terminal tại gốc dự án, mỗi lệnh nhập mộ
 
 ```powershell
 # Người A thực hiện bằng mã của mình
-& 'backend test/.venv/Scripts/python.exe' research/bilingual/annotate.py --dataset data/annotation_trial_20_vi_v1 --role a --reviewer-id nguoi_01 --pair P001
+& 'ai-service/.venv/Scripts/python.exe' research/bilingual/annotate.py --dataset data/annotation_trial_20_vi_v1 --role a --reviewer-id nguoi_01 --pair P001
 
 # Người B thực hiện riêng, chưa xem phiếu của A
-& 'backend test/.venv/Scripts/python.exe' research/bilingual/annotate.py --dataset data/annotation_trial_20_vi_v1 --role b --reviewer-id nguoi_02 --pair P001
+& 'ai-service/.venv/Scripts/python.exe' research/bilingual/annotate.py --dataset data/annotation_trial_20_vi_v1 --role b --reviewer-id nguoi_02 --pair P001
 ```
 
 Lặp lại với P002 đến P020. Không dùng cùng mã cho cả hai vai. Công cụ từ chối ghi đè một cặp đã có nhãn; nếu cần sửa, giữ bản phiếu ban đầu và ghi lại lý do sửa.
@@ -66,10 +66,10 @@ Lặp lại với P002 đến P020. Không dùng cùng mã cho cả hai vai. Cô
 
 ```powershell
 # Chỉ chạy khi đã có cả hai phiếu cho cặp này
-& 'backend test/.venv/Scripts/python.exe' research/bilingual/annotate.py --dataset data/annotation_trial_20_vi_v1 --role adjudicator --reviewer-id nguoi_phan_xu --pair P001
+& 'ai-service/.venv/Scripts/python.exe' research/bilingual/annotate.py --dataset data/annotation_trial_20_vi_v1 --role adjudicator --reviewer-id nguoi_phan_xu --pair P001
 
 # Xem số lượng đã làm; không có nhãn thì không có số đồng thuận
-& 'backend test/.venv/Scripts/python.exe' research/bilingual/progress.py data/annotation_trial_20_vi_v1
+& 'ai-service/.venv/Scripts/python.exe' research/bilingual/progress.py data/annotation_trial_20_vi_v1
 ```
 
 Tỷ lệ đồng thuận và Cohen's kappa hiện có chỉ tính trên các cặp mà hai người khác nhau đều chọn `0` hoặc `1`; cần báo cáo số cặp được tính và số ca `uncertain` riêng. Đồng thuận giữa người đánh giá **không phải độ chính xác AI**.

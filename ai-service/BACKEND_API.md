@@ -6,17 +6,14 @@ Chạy từ gốc project, mở hai terminal:
 
 ```powershell
 # Terminal 1: API dùng đúng lõi đã kiểm thử; model nạp một lần khi khởi động
-& './backend test/.venv/Scripts/python.exe' -m uvicorn api:app --app-dir 'backend test' --host 127.0.0.1 --port 8000
+& './ai-service/.venv/Scripts/python.exe' -m uvicorn api:app --app-dir 'ai-service' --host 127.0.0.1 --port 8000
 
 # Terminal 2: ASP.NET
 dotnet run --project webAI --no-launch-profile --urls http://127.0.0.1:5000
 ```
 
-Không chạy đồng thời `ai-service/app.py` cũ ở cổng 8000. Phiên bản cũ chưa chuyển
-sang lõi kiểm chứng và có benchmark dựng đầu vào từ nhãn. API mới chủ động trả
-409 cho benchmark thay vì sinh metrics không hợp lệ. Hiện lõi vẫn có một bản
-duy nhất tại `backend test/core`; đây là tích hợp local trước khi đóng gói chuyển
-sang `ai-service`, không phải bản triển khai production.
+Dịch vụ dùng các module tại `ai-service/core`. API benchmark trả HTTP 409.
+Để đánh giá mô hình trên dữ liệu có nhãn, dùng các script trong `research/`.
 
 ASP.NET dùng cấu hình `AiService:BaseUrl` (biến môi trường `AiService__BaseUrl`),
 mặc định `http://127.0.0.1:8000`; timeout gọi AI là 60 giây.
@@ -63,23 +60,22 @@ hoặc điểm fallback. Inference được giới hạn một tác vụ mỗi p
 
 ```powershell
 dotnet build webAI/webAI.csproj --no-restore
-& './backend test/.venv/Scripts/python.exe' -m unittest discover -s 'backend test/tests' -v
-& './backend test/.venv/Scripts/python.exe' 'backend test/scripts/smoke_backend.py'
+& './ai-service/.venv/Scripts/python.exe' -m unittest discover -s 'ai-service/tests' -v
+& './ai-service/.venv/Scripts/python.exe' 'ai-service/scripts/smoke_backend.py'
 ```
 
-Smoke test mở cổng loopback 18000/18001, đối chiếu điểm Python/ASP.NET cho cả ba
-phương pháp, kiểm tra upload DOCX, null, model sai và tắt Python không sinh điểm
-fallback. Script tự dừng các process do nó tạo; báo cáo ở `reports/backend_smoke.json`.
+Smoke test mở cổng loopback 18000/18001 và kiểm tra quyền truy cập ẩn danh.
+Đặt `SMOKE_RECRUITER_EMAIL` và `SMOKE_RECRUITER_PASSWORD` cho tài khoản
+Recruiter thử nghiệm đã có trong SQL Server để chạy thêm các bước đối chiếu
+điểm, upload DOCX, kiểm tra dữ liệu thiếu, model sai và mất kết nối Python.
+Script tự dừng các tiến trình do nó tạo. Kết quả nằm ở `.local-run/backend_smoke.json`.
 
-## Phần còn lại trước khi gọi là backend hoàn chỉnh
+## Tích hợp với ứng dụng tuyển dụng
 
-- Chưa lưu kết quả matching vào SQL Server; chưa có lịch sử bền vững sau restart.
-- Luồng mới là API local, chưa kiểm thử giao diện web gọi nó.
-- Chưa có xác thực/phân quyền cho các endpoint này; không mở ra Internet.
-- `api/cv/upload` và trang chấm chất lượng CV cũ thuộc luồng mô phỏng riêng,
-  chưa thay bằng phân tích thật; không dùng kết quả đó để báo cáo nghiên cứu.
-- Chưa đánh giá độ chính xác trên ground truth; chưa hỗ trợ OCR hay kinh nghiệm
-  diễn đạt tự do. Các việc này không thể được xác nhận bằng việc API trả 200.
+ASP.NET xác thực người dùng, kiểm tra quyền Recruiter khi gọi API so khớp và
+lưu kết quả của các đợt xét CV vào SQL Server. Dịch vụ Python chỉ cần truy cập
+được từ ASP.NET. Xem [hướng dẫn cho nhà tuyển dụng](../docs/RECRUITER_WORKFLOW.md)
+để thử quy trình trên web.
 
-Phần nghiệp vụ người dùng/SQL cần phối hợp với đồng đội, giữ kiến trúc ASP.NET
-+ SQL Server hiện có. Không tạo một kho dữ liệu khác chỉ để thay thế tạm.
+Smoke test xác nhận hoạt động của các endpoint. Số liệu Precision, Recall và
+F1 phải đến từ thí nghiệm riêng trên dữ liệu có nhãn đã duyệt.

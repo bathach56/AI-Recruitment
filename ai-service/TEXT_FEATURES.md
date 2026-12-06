@@ -34,9 +34,9 @@ Văn bản parser gốc không bị thay đổi. Chưa loại tên người ho�
 Tại thư mục gốc project:
 
 ```powershell
-& './backend test/.venv/Scripts/python.exe' './backend test/scripts/inspect_cv.py'
-& './backend test/.venv/Scripts/python.exe' './backend test/scripts/inspect_cv.py' 'D:/CV/cv.pdf'
-& './backend test/.venv/Scripts/python.exe' -m unittest discover -s './backend test/tests' -v
+& './ai-service/.venv/Scripts/python.exe' './ai-service/scripts/inspect_cv.py'
+& './ai-service/.venv/Scripts/python.exe' './ai-service/scripts/inspect_cv.py' 'D:/CV/cv.pdf'
+& './ai-service/.venv/Scripts/python.exe' -m unittest discover -s './ai-service/tests' -v
 ```
 
 Lệnh đầu đọc CV_001, in văn bản gốc → tokens → kỹ năng và đoạn nguồn. JSON đã lưu tại `reports/cv001_features.json`; có thể dùng `--output` với tên file mới để lưu lần khác, không ghi đè bằng chứng cũ.

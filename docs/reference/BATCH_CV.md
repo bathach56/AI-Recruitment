@@ -33,6 +33,6 @@ Tiếp tục áp dụng frontend-design và ui-ux-pro-max trên nền nhận di�
 
 `batch-matching.test.cjs` kiểm tra thêm tệp nhiều lần, giới hạn, sắp xếp, xử lý tuần tự, tệp lỗi, dừng và tiếp tục. Số trong fixture chỉ dùng kiểm thử phần mềm, không phải kết quả nghiên cứu. Kiểm tra API và các trang trong `accounts.integration.cjs` dùng tài khoản thử, kèm các test frontend hiện có.
 
-Đã khôi phục `backend test/.venv`, cài requirements hiện có, tải SBERT kèm revision và chạy thật 6 CV PDF theo 3 JD. Đã kiểm tra Hybrid, TF-IDF, Sentence-BERT, lưu kết quả, lọc và xuất XLSX; xem `LOCAL_SCENARIO.md`. Khi AI không chạy, API trả 503 và giao diện ghi lỗi từng CV, không sinh điểm thay thế.
+Đã khôi phục `ai-service/.venv`, cài requirements hiện có, tải SBERT kèm revision và chạy thật 6 CV PDF theo 3 JD. Đã kiểm tra Hybrid, TF-IDF, Sentence-BERT, lưu kết quả, lọc và xuất XLSX; xem `LOCAL_SCENARIO.md`. Khi AI không chạy, API trả 503 và giao diện ghi lỗi từng CV, không sinh điểm thay thế.
 
 Browser/native host không khả dụng nên chưa kiểm tra trực quan bằng ảnh chụp ở các kích thước màn hình. Không tuyên bố đã xác minh bố cục bằng trình duyệt thật.
