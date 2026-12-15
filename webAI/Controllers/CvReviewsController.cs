@@ -9,6 +9,8 @@ using webAI.Services;
 
 namespace webAI.Controllers;
 
+public sealed record RecruiterExperienceScoreRequest(double? Score, int? ExpectedReviewCount = null, double? ConfirmedYears = null);
+
 [ApiController,Route("api/recruiter/reviews"),Authorize(Roles="Recruiter"),AutoValidateAntiforgeryToken]
 public class CvReviewsController(RecruitmentDbContext db,CvReviewService service,CvReviewQueue queue):ControllerBase
 {
@@ -52,7 +54,19 @@ public class CvReviewsController(RecruitmentDbContext db,CvReviewService service
             :sort=="semantic-asc"?items.OrderBy(i=>i.SemanticScore==null).ThenBy(i=>i.SemanticScore).ThenBy(i=>i.Id)
             :sort=="asc"?items.OrderBy(i=>i.Score==null).ThenBy(i=>i.Score).ThenBy(i=>i.Id):sort=="name"?items.OrderBy(i=>i.Name).ThenBy(i=>i.Id):items.OrderBy(i=>i.Score==null).ThenByDescending(i=>i.Score).ThenBy(i=>i.Id);
     }
-    private static object Row(CvReviewItem i)=>new{i.Id,i.BatchId,i.Name,i.Email,i.Source,i.FileName,i.State,i.Error,i.Score,i.SemanticScore,i.SkillScore,i.ExperienceScore,i.AnalyzedAt,result=string.IsNullOrEmpty(i.ResultJson)?(JsonElement?)null:JsonSerializer.Deserialize<JsonElement>(i.ResultJson)};
+    private static JsonElement? ReadResult(CvReviewItem item) => string.IsNullOrEmpty(item.ResultJson)
+        ? null : JsonSerializer.Deserialize<JsonElement>(item.ResultJson);
+    private static bool ReviewedByRecruiter(JsonElement? result) => result is { ValueKind: JsonValueKind.Object } value
+        && value.TryGetProperty("recruiter_experience_review", out var review) && review.ValueKind == JsonValueKind.Object;
+    private static string? ExperienceSource(CvReviewItem item, JsonElement? result) => item.ExperienceScore == null
+        ? null : ReviewedByRecruiter(result) ? "Recruiter" : CvReviewService.NeedsExperienceScore(result) ? "Provisional" : "AI";
+    private static object Row(CvReviewItem i)
+    {
+        var result = ReadResult(i);
+        return new { i.Id, i.BatchId, i.Name, i.Email, i.Source, i.FileName, i.State, i.Error,
+            i.Score, i.SemanticScore, i.SkillScore, i.ExperienceScore, i.AnalyzedAt,
+            experienceScoreSource = ExperienceSource(i, result), canReviewExperience = CvReviewService.CanReviewExperience(result), result };
+    }
     private async Task<CvReviewItem?> OwnedItem(Guid id,int itemId)
     {
         var company=await CompanyId();return await (from item in db.CvReviewItems.AsNoTracking() join batch in db.CvReviewBatches.AsNoTracking() on item.BatchId equals batch.Id where batch.Id==id&&batch.CompanyId==company&&item.Id==itemId select item).SingleOrDefaultAsync();
@@ -98,6 +112,21 @@ public class CvReviewsController(RecruitmentDbContext db,CvReviewService service
         ? Ok(new { message="Đã tạm dừng nhận hồ sơ tiếp theo. Hồ sơ đang xét sẽ được lưu khi hoàn tất." }) : NotFound();
     [HttpPost("{id:guid}/items/{itemId:int}/analyze")]
     public async Task<IActionResult> Analyze(Guid id,int itemId,CancellationToken ct){try{var item=await service.AnalyzeAsync(id,itemId,await CompanyId(),ct);return item==null?NotFound():Ok(Row(item));}catch(InvalidOperationException){return Conflict(new{message="Hồ sơ đang được xử lý. Thử lại sau."});}}
+    [HttpPut("{id:guid}/items/{itemId:int}/experience-score")]
+    public async Task<IActionResult> SaveExperienceScore(Guid id, int itemId, RecruiterExperienceScoreRequest request, CancellationToken ct)
+    {
+        if (request.Score is not double score)
+            return BadRequest(new { message = "Nhập điểm kinh nghiệm từ 0 đến 100." });
+        try
+        {
+            var reviewer = User.FindFirstValue(ClaimTypes.NameIdentifier)!;
+            var item = await service.SaveExperienceScoreAsync(id, itemId, await CompanyId(), reviewer, score, ct,
+                request.ExpectedReviewCount, request.ConfirmedYears, User.Identity?.Name);
+            return item == null ? NotFound() : Ok(Row(item));
+        }
+        catch (ArgumentException ex) { return BadRequest(new { message = ex.Message }); }
+        catch (InvalidOperationException ex) { return Conflict(new { message = ex.Message }); }
+    }
     [HttpGet("{id:guid}/excel")]
     public async Task<IActionResult> Export(Guid id,string? q=null,string? state=null,double? min=null,string? sort=null)
     {
@@ -106,7 +135,16 @@ public class CvReviewsController(RecruitmentDbContext db,CvReviewService service
         var items=await Filter(id,q,state,min,sort).ToListAsync();
         string State(string state)=>state switch{"Complete"=>"Có điểm tổng","Incomplete"=>"Thiếu dữ liệu tính tổng","Error"=>"Lỗi","Running"=>"Đang xét",_=>"Chưa xét"};
         string Source(string source)=>source switch{"Application"=>"Ứng tuyển","Upload"=>"Tệp tải lên",_=>"Excel / văn bản"};
-        var rows=items.Select(i=>new object?[]{i.Name,i.Email,Source(i.Source),batch.Title,batch.Model=="Hybrid"?"Kết hợp":batch.Model,State(i.State),i.Score,i.SemanticScore,i.SkillScore,i.ExperienceScore,i.Error,i.AnalyzedAt?.ToString("O"),"Điểm CV-JD hỗ trợ rà soát; không phải độ chính xác hoặc quyết định tuyển dụng."}).ToList();
-        return File(ReviewWorkbook.Write(["Ứng viên / CV","Email","Nguồn","Vị trí / JD","Phương pháp","Trạng thái","Điểm phù hợp (0-100)","Ngữ nghĩa / từ vựng (0-100)","Kỹ năng (0-100)","Kinh nghiệm (0-100)","Lỗi / ghi chú","Thời điểm xét (UTC)","Lưu ý"],rows),Xlsx,$"ket-qua-cv-{id:N}.xlsx");
+        var rows=items.Select(i=>{
+            var result=ReadResult(i);
+            var source=ExperienceSource(i,result);
+            var pending=source=="Provisional"||(source=="AI"&&CvReviewService.CanReviewExperience(result));
+            return new object?[]{i.Name,i.Email,Source(i.Source),batch.Title,batch.Model=="Hybrid"?"Kết hợp":batch.Model,
+                pending&&i.Score.HasValue?"Điểm tạm · Chờ HR":State(i.State),
+                i.Score,i.SemanticScore,i.SkillScore,i.ExperienceScore,i.Error,i.AnalyzedAt?.ToString("O"),
+                "Điểm CV-JD hỗ trợ rà soát; không phải độ chính xác hoặc quyết định tuyển dụng.",
+                source switch{"Recruiter"=>"HR chấm","Provisional"=>"0 tạm · Chờ HR","AI" when pending=>"AI chấm · Chờ HR","AI"=>"AI",_=>null}};
+        }).ToList();
+        return File(ReviewWorkbook.Write(["Ứng viên / CV","Email","Nguồn","Vị trí / JD","Phương pháp","Trạng thái","Điểm phù hợp (0-100)","Ngữ nghĩa / từ vựng (0-100)","Kỹ năng (0-100)","Kinh nghiệm (0-100)","Lỗi / ghi chú","Thời điểm xét (UTC)","Lưu ý","Nguồn điểm kinh nghiệm"],rows),Xlsx,$"ket-qua-cv-{id:N}.xlsx");
     }
 }

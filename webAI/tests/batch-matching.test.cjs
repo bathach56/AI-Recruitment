@@ -58,6 +58,19 @@ test('file selection accumulates, deduplicates, rejects unsupported or oversized
  assert.throws(()=>b.mergeFiles([],Array.from({length:11},(_,i)=>file(i+'.pdf',10485760))));
  assert.equal(b.mergeFiles([],Array.from({length:50},(_,i)=>file(i+'.pdf'))).length,50);
 });
+test('a saved review opens results without a second request from the creation form',async()=>{
+ const start=source.indexOf("$('matchingForm').addEventListener('submit'");
+ const end=source.indexOf('\n    }\n\n    async function mountWorkspace',start);
+ let submit,error;const requests=[],location={href:'/Matching'},nodes=new Map();
+ const $=id=>{if(!nodes.has(id))nodes.set(id,{value:id==='modelType'?'TF-IDF':'50',addEventListener:(_,fn)=>submit=fn});return nodes.get(id)};
+ const context={$,root:{querySelector:()=>({value:'file'})},FormData,location,busy:false,files:[],selectedFiles:new Set(),
+  selectedApplications:new Set([25]),selectedExcel:new Set(),selectedJob:()=>({id:2}),validateJob:()=>true,showError:value=>error=value,
+  reviewRequest:async(url,options)=>{requests.push([url,options?.method]);if(options?.method==='POST')return {id:'saved-batch'};throw Error('Temporary read failure');}};
+ vm.runInNewContext(source.slice(start,end),context);
+ await submit({preventDefault(){}});
+ assert.deepEqual(requests,[['/api/recruiter/reviews','POST']]);assert.equal(error,'');
+ assert.equal(location.href,'/ReviewResults?batch=saved-batch');
+});
 test('ranking preserves genuine zero, puts incomplete scores after computed scores and does not mutate inputs',()=>{
  const b=subject(),entries=[{index:0,name:'null',data:{overall_score:null}},{index:1,name:'zero',data:{overall_score:0}},{index:2,name:'high',data:{overall_score:80}},{index:3,name:'error',error:'failure'}];
  assert.equal(b.sorted(entries).map(x=>x.name).join(','),'high,zero,null,error');

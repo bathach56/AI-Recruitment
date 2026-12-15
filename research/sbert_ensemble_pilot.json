@@ -1,0 +1,133 @@
+{
+  "source": "data/external/test.csv",
+  "source_sha256": "f3c48f4cc3559bf192ebb9c241a30c601b5b8b3eee6f1656dd4d26dfd4b0887a",
+  "seed": 42,
+  "preprocessing": "text-features-v1",
+  "threads": 2,
+  "split": {
+    "validation": {
+      "label_counts": {
+        "0": 26,
+        "2": 12,
+        "1": 12
+      },
+      "unique_cv": 50,
+      "unique_jd": 17
+    },
+    "test": {
+      "label_counts": {
+        "2": 38,
+        "0": 74,
+        "1": 38
+      },
+      "unique_cv": 150,
+      "unique_jd": 45
+    }
+  },
+  "label_order": {
+    "No Fit": 0,
+    "Potential Fit": 1,
+    "Good Fit": 2
+  },
+  "models": {
+    "l12": {
+      "model_id": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+      "revision": "e8f8c211226b894fcb81acc59f3b34ba3efd5f42"
+    },
+    "l6": {
+      "model_id": "sentence-transformers/all-MiniLM-L6-v2",
+      "revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41"
+    }
+  },
+  "ensemble_weights": {
+    "l12": 0.5,
+    "l6": 0.5
+  },
+  "ensemble_timing": "sum of paired serial scoring times, excluding model loads",
+  "results": {
+    "l12": {
+      "thresholds": [
+        0.6420786992866079,
+        0.6961519007231767
+      ],
+      "f1_macro": 0.4100866985008638,
+      "correct": 74,
+      "wrong": 76,
+      "accuracy": 0.49333333333333335,
+      "confusion_matrix": [
+        [
+          55,
+          11,
+          8
+        ],
+        [
+          19,
+          8,
+          11
+        ],
+        [
+          15,
+          12,
+          11
+        ]
+      ],
+      "mean_ms_per_test_pair": 568.6003306666672
+    },
+    "l6": {
+      "thresholds": [
+        0.5439656329897329,
+        0.5946395737467252
+      ],
+      "f1_macro": 0.3596456626701281,
+      "correct": 73,
+      "wrong": 77,
+      "accuracy": 0.4866666666666667,
+      "confusion_matrix": [
+        [
+          61,
+          5,
+          8
+        ],
+        [
+          21,
+          6,
+          11
+        ],
+        [
+          23,
+          9,
+          6
+        ]
+      ],
+      "mean_ms_per_test_pair": 398.1775326666676
+    },
+    "ensemble": {
+      "thresholds": [
+        0.5740515072878841,
+        0.6306067376931443
+      ],
+      "f1_macro": 0.37127169037650337,
+      "correct": 69,
+      "wrong": 81,
+      "accuracy": 0.46,
+      "confusion_matrix": [
+        [
+          53,
+          12,
+          9
+        ],
+        [
+          18,
+          6,
+          14
+        ],
+        [
+          18,
+          10,
+          10
+        ]
+      ],
+      "mean_ms_per_test_pair": 966.7778633333348
+    }
+  }
+}

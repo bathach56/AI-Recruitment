@@ -39,6 +39,32 @@ class ApiTests(unittest.TestCase):
         self.assertIsNone(r['overall_score'])
         self.assertEqual(r['status'], 'incomplete')
 
+    def test_hybrid_automatically_scores_explicit_experience_even_when_zero(self):
+        for years in (0, 2, 5):
+            with self.subTest(years=years):
+                request = dict(self.payload(), cv_text=f'Python\nTotal experience: {years} years')
+                response = self.client.post('/api/ai/match', json=request)
+                self.assertEqual(response.status_code, 200)
+                result = response.json()
+                self.assertEqual(result['status'], 'computed')
+                self.assertEqual(result['explanation']['experience']['candidate_years'], years)
+                self.assertAlmostEqual(result['breakdown']['experience_score'], 100 * min(years / 3, 1))
+                self.assertIsNotNone(result['overall_score'])
+
+    def test_explicit_experience_does_not_supply_missing_jd_requirements(self):
+        for fields, expected_missing in (
+            ({'job_experience_years_required': None}, 'experience'),
+            ({'required_skills': []}, 'skills'),
+        ):
+            with self.subTest(missing=expected_missing):
+                response = self.client.post('/api/ai/match', json=dict(self.payload(), **fields))
+                self.assertEqual(response.status_code, 200)
+                result = response.json()
+                self.assertEqual(result['status'], 'incomplete')
+                self.assertEqual(result['explanation']['experience']['candidate_years'], 5)
+                self.assertEqual(result['explanation']['missing_components'], [expected_missing])
+                self.assertIsNone(result['overall_score'])
+
     def test_validation_and_benchmark(self):
         for changes in ({'cv_text': ''}, {'model_type': 'fake'}, {'job_description': ' '},
                         {'weights': dict(semantic_weight=0, skill_weight=0, experience_weight=0)}):

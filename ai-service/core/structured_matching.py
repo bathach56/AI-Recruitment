@@ -4,38 +4,92 @@ import re
 
 from core.text_features import SkillEvidence
 
-VERSION = 'structured-matching-v1.3'
+VERSION = 'structured-matching-v1.4'
 # Only standalone, explicitly labelled fields. Narrative years and date ranges
 # cannot establish total/relevant experience reliably without additional review.
 EXPERIENCE = re.compile(
     r'\s*(?P<label>Số\s+năm\s+kinh\s+nghiệm|Tổng\s+kinh\s+nghiệm|Kinh\s+nghiệm\s+liên\s+quan|'
-    r'Total\s+experience|Relevant\s+experience)\s*:\s*'
-    r'(?P<years>\d+(?:[.,]\d+)?)\s*(?P<unit>năm|years?|tháng|months?)\s*[.]?\s*', re.I)
+    r'Total\s+(?:(?:work|professional)\s+)?experience|Relevant\s+experience)'
+    r'(?:\s*(?P<label_unit>\(years?\)|\(months?\)))?(?:\s*[:–—]\s*|\s+-\s+|\s+)'
+    r'(?P<years>\d+(?:[.,]\d+)?)(?:\s*(?P<unit>năm|years?|yrs?\.?|tháng|months?))?\s*[.]?\s*', re.I)
+TOTAL_EXPERIENCE_HEADER = re.compile(
+    r'\s*Total\s+(?:(?:work|professional)\s+)?experience(?:\s*\((?:years?|months?)\))?\s*:?\s*', re.I)
 PLAIN_EXPERIENCE = re.compile(
     r'\s*(?P<years>\d+(?:[.,]\d+)?)\s*(?P<unit>năm|years?|tháng|months?)'
     r'\s+(?:kinh\s+nghiệm(?:\s+làm\s+việc)?|(?:of\s+)?(?:work\s+)?experience)\s*[.]?\s*', re.I)
+EXPERIENCE_DURATION = r'\d+(?:[.,]\d+)?[ \t]*\+?[ \t]*(?:years?|yrs?|months?|năm|tháng)\b'
+CONTEXT_DURATION = re.compile(r'(?<![\w.,])' + EXPERIENCE_DURATION, re.I)
+LABELLED_DURATION = re.compile(
+    r'^[ \t]*(?:[-*•●▪][ \t]*)?(?P<label>\S[^\r\n]{0,100}?)'
+    r'(?:[ \t]*[:：|–—-][ \t]*|[ \t]{2,}|\t)' + EXPERIENCE_DURATION,
+    re.I,
+)
+CAREER_DURATION_LABEL = re.compile(
+    r'(?:length of (?:my )?)?(?:total|overall|aggregate|cumulative|entire|complete) '
+    r'(?:(?:professional|working|work|employment) )?(?:employment|work|career|tenure|experience)'
+    r'(?:[ \t]*\((?:years?|months?)\))?'
+    r'|(?:tổng|toàn bộ) (?:thời (?:gian|lượng) )?'
+    r'(?:kinh nghiệm(?: làm việc)?|làm việc|công tác|đi làm|nghề nghiệp)'
+    r'(?: tính theo thời gian làm thực tế)?',
+    re.I,
+)
+DURATION_SCOPE_TAIL = re.compile(
+    r'[ \t]+(?:(?:(?:of[ \t]+)?(?:professional[ \t]+|work[ \t]+)?experience|kinh nghiệm)[ \t]+)?'
+    r'(?:working[ \t]+)?'
+    r'(?:in\b(?![ \t]+(?:total|all|aggregate)\b)|with\b|using\b|với\b|dùng\b|sử dụng\b)',
+    re.I,
+)
+
+def match_experience_field(line, following=''):
+    field = line
+    if TOTAL_EXPERIENCE_HEADER.fullmatch(line) and following:
+        field = line + '\n' + following if not line.endswith(('\r', '\n')) else line + following
+    match = EXPERIENCE.fullmatch(field) or PLAIN_EXPERIENCE.fullmatch(field)
+    if match and (match.groupdict().get('unit') or match.groupdict().get('label_unit')):
+        return match
+    return None
+
+
+def has_scoped_duration(text):
+    """Find labelled durations attached to a skill or another limited scope."""
+    for line in text.splitlines():
+        row = LABELLED_DURATION.match(line)
+        if row and not match_experience_field(line) and not CAREER_DURATION_LABEL.fullmatch(row['label'].strip()):
+            return True
+        if any(DURATION_SCOPE_TAIL.match(line, amount.end()) for amount in CONTEXT_DURATION.finditer(line)):
+            return True
+    return False
 
 
 def extract_experience(segments):
     evidence = []
     for index, segment in enumerate(segments):
         offset = 0
+        covered_until = 0
         # PDF segments contain whole pages, DOCX segments contain paragraphs.
         # Accept the same standalone labelled field on either source; never
         # infer years from narrative sentences or date intervals.
-        for line in segment['text'].splitlines(keepends=True):
-            match = EXPERIENCE.fullmatch(line) or PLAIN_EXPERIENCE.fullmatch(line)
+        lines = segment['text'].splitlines(keepends=True)
+        for line_index, line in enumerate(lines):
             start = offset
             offset += len(line)
+            if start < covered_until:
+                continue
+            match = match_experience_field(line, lines[line_index + 1] if line_index + 1 < len(lines) else '')
             if match is None:
                 continue
-            label = ' '.join((match.groupdict().get('label') or '').casefold().split())
+            groups = match.groupdict()
+            unit = groups.get('unit') or groups.get('label_unit')
+            label = ' '.join((groups.get('label') or '').casefold().split())
             scope = 'relevant' if label in {'kinh nghiệm liên quan', 'relevant experience'} else 'total'
             amount = float(match['years'].replace(',', '.'))
-            years = amount / 12 if match['unit'].casefold() in ('tháng', 'month', 'months') else amount
+            years = amount / 12 if unit.casefold().strip('()') in ('tháng', 'month', 'months') else amount
+            if not math.isfinite(years):
+                continue
+            covered_until = start + match.end()
             evidence.append({'scope': scope, 'years': years,
                              'segment_index': index, 'location': segment['location'],
-                             'start': start + match.start(), 'end': start + match.end(),
+                             'start': start + match.start(), 'end': covered_until,
                              'matched_text': match[0]})
     scopes = {}
     for scope in ('total', 'relevant'):

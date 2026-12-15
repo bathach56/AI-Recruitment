@@ -330,6 +330,8 @@ public class WorkspaceController(RecruitmentDbContext db, PrivateDocumentStore f
         var job = await db.Jobs.SingleOrDefaultAsync(x => x.Id == id && x.CompanyId == company.Id);
         if (job == null) return NotFound();
         if (request.Status is not ("Published" or "Closed" or "Draft")) return BadRequest();
+        if (request.Status == "Draft")
+            return job.Status == "Draft" ? Ok() : Conflict(new { message = "Tin đã đăng hoặc đã đóng không thể trở về bản nháp. Hãy nhân bản tin để chỉnh sửa." });
         if (request.Status == "Published" && (company.VerificationStatus != "Verified" || job.Deadline < DateTimeOffset.UtcNow))
             return BadRequest(new { message = "Cần xác minh doanh nghiệp và hạn nộp còn hiệu lực." });
         job.Status = request.Status; await db.SaveChangesAsync(); return Ok();

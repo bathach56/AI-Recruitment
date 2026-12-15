@@ -15,3 +15,27 @@ test('company sidebar consumes public job DTO without status, groups by company 
 test('company sidebar distinguishes empty results from loading failure',()=>{
  assert.match(spotlight([]),/Chưa có công ty có tin tuyển dụng đang mở/);
 });
+test('only signed-in candidates see the profile callout and candidate sidebar data',async()=>{
+ const source=fs.readFileSync(path.join(__dirname,'../wwwroot/js/career.js'),'utf8').replace(
+  / start\(\)\.catch\(error=>\{app\.innerHTML=notice\(esc\(error.message\)\)\}\);/,
+  'globalThis.renderSidebar=async value=>{session=value;await loadHomeSidebar()};');
+ for(const session of [{authenticated:false},{authenticated:true,role:'Recruiter'},{authenticated:true,role:'Candidate'}]){
+  const sidebar={innerHTML:'',isConnected:true};
+  const calls=[];
+  const context={window:{addEventListener(){}},location:{search:''},URLSearchParams,FormData,
+   document:{querySelector:selector=>selector==='#homeSidebar'?sidebar:null},
+   fetch:async url=>{calls.push(url);return {ok:true,json:async()=>[]}}};
+  vm.createContext(context);
+  vm.runInContext(source,context);
+  await context.renderSidebar(session);
+  assert.match(sidebar.innerHTML,/Công ty đang tuyển/);
+  if(session.role==='Candidate'){
+   assert.match(sidebar.innerHTML,/Chuẩn bị cho cơ hội mới/);
+   assert.match(sidebar.innerHTML,/href="\/Candidate"[^>]*>Hồ sơ của bạn/);
+   assert.equal(calls.length,3);
+  }else{
+   assert.doesNotMatch(sidebar.innerHTML,/Chuẩn bị cho cơ hội mới|Hồ sơ của bạn|homeSide0/);
+   assert.deepEqual(calls,[]);
+  }
+ }
+});

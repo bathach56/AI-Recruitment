@@ -3,15 +3,41 @@ import hashlib
 import io
 import logging
 import os
+import re
 import time
 import zipfile
 from importlib.metadata import version
 from pathlib import Path
 
+from core.structured_matching import match_experience_field
+
 MAX_BYTES = 10 * 1024 * 1024
 MAX_UNPACKED = 50 * 1024 * 1024
 OCR_DATA = Path(__file__).resolve().parents[2] / '.cache/ocr/tessdata'
 LOG = logging.getLogger(__name__)
+
+
+def read_native_pdf_text(page, flags):
+    textpage = page.get_textpage(flags=flags)
+    text = page.get_text('text', textpage=textpage, sort=True)
+    # In sorted text PyMuPDF pads text from different columns onto the same row.
+    # Restore a field boundary only when the source line is already a complete,
+    # labelled duration. Keep the normal reading order for the rest of the page.
+    physical_lines = page.get_text('text', textpage=textpage, sort=False).splitlines()
+    fields = set()
+    for line in physical_lines:
+        field = match_experience_field(line)
+        if field and field['label']:
+            fields.add(r'[ \t]+'.join(re.escape(word) for word in line.split()))
+    if fields:
+        alternatives = '|'.join(sorted(fields, key=lambda field: (-len(field), field)))
+        padded_field = re.compile(rf'(^| {{4,}})({alternatives})(?= {{4,}}|$)')
+        text = '\n'.join(
+            line if match_experience_field(line)
+            else padded_field.sub(lambda match: f'{match[1]}\n{match[2]}\n', line)
+            for line in text.split('\n')
+        )
+    return text.strip()
 
 
 def ocr_page(page):
@@ -67,7 +93,7 @@ def parse_bytes(content: bytes, filename: str) -> dict:
                 if len(document) > 200:
                     raise ParseError('too_many_pages', 'PDF vượt quá 200 trang.')
                 for number, page in enumerate(document, 1):
-                    text = page.get_text('text', sort=True).strip()
+                    text = read_native_pdf_text(page, pymupdf.TEXTFLAGS_TEXT)
                     used_ocr = False
                     if not text and (page.get_images() or page.get_drawings()):
                         if len(ocr_pages) >= 10 or time.perf_counter() - started > 60:

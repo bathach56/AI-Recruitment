@@ -76,6 +76,26 @@ class StructuredTests(unittest.TestCase):
         for text in ('5 years Python, 3 years Docker', 'Total experience: 3-5 years', 'Total experience: -2 years', 'Chưa có 5 năm kinh nghiệm'):
             self.assertIsNone(experience_match(extract_experience(segments(text)), 4)['score'])
 
+    def test_total_experience_english_fields_and_wrapped_pdf_line(self):
+        for text, expected in (
+            ('Total Experience: 2 years', 2),
+            ('TOTAL EXPERIENCE - 18 months', 1.5),
+            ('Total Work Experience 3.5 yrs', 3.5),
+            ('Total Professional Experience (Years): 2,5', 2.5),
+            ('Total Experience (Years):\n2,5', 2.5),
+            ('Total Experience:\n2 years\nSkills', 2),
+            ('Total Experience:\n2 years of experience', 2),
+        ):
+            with self.subTest(text=text):
+                result = extract_experience(segments(text))
+                self.assertEqual(result['scopes']['total']['years'], expected)
+                self.assertEqual(len(result['evidence']), 1)
+                evidence = result['evidence'][0]
+                self.assertEqual(text[evidence['start']:evidence['end']], evidence['matched_text'])
+        for text in ('Total Experience 2', 'Total Experience -2 years', 'Total Experience: 2–4 years',
+                     'Total Experience:\nBuilt APIs for 2 years'):
+            self.assertIsNone(extract_experience(segments(text))['scopes']['total']['years'])
+
     def test_standalone_field_inside_pdf_page_preserves_source_offsets(self):
         source = segments('WORK EXPERIENCE\nTotal\u00a0experience: 5 years.\nBuilt SQL services from 2021 to 2026.')
         result = extract_experience(source)

@@ -10,6 +10,8 @@ from docx import Document
 LAB = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(LAB))
 from core.document_parser import MAX_BYTES, OCR_DATA, ParseError, parse_bytes, parse_file
+from core.experience_review import find_experience_passages
+from core.structured_matching import extract_experience
 
 
 class ParserTests(unittest.TestCase):
@@ -44,6 +46,43 @@ class ParserTests(unittest.TestCase):
             with patch('core.document_parser.ocr_page', side_effect=AssertionError('Unexpected OCR')):
                 result = parse_bytes(doc.tobytes(), 'digital.pdf')
         self.assertEqual(result['parser']['ocr']['pages'], [])
+
+    def test_two_column_pdf_extracts_a_standalone_field_at_the_same_height(self):
+        with pymupdf.open() as doc:
+            page = doc.new_page()
+            page.insert_text((45, 80), 'Backend developer')
+            page.insert_text((340, 80), 'Total Experience: 6.2 years')
+            result = parse_bytes(doc.tobytes(), 'two-columns.pdf')
+        segments = result['segments']
+        experience = extract_experience(segments)
+        self.assertEqual(experience['scopes']['total'], {'status': 'explicit', 'years': 6.2})
+        item, = experience['evidence']
+        self.assertEqual(item['location'], 'page:1')
+        self.assertEqual(segments[0]['text'][item['start']:item['end']], item['matched_text'])
+        self.assertIn('Backend developer', result['raw_text'])
+        self.assertEqual(find_experience_passages(segments), [{
+            'kind': 'explicit', 'text': 'Total Experience: 6.2 years',
+            'location': 'page:1', 'extraction': 'native',
+        }])
+
+    def test_two_column_pdf_reports_conflicting_standalone_values(self):
+        with pymupdf.open() as doc:
+            page = doc.new_page()
+            page.insert_text((45, 80), 'Total Experience: 3 years')
+            page.insert_text((340, 80), 'Total Experience: 5 years')
+            result = parse_bytes(doc.tobytes(), 'conflicting-columns.pdf')
+        experience = extract_experience(result['segments'])
+        self.assertEqual(experience['scopes']['total'], {'status': 'conflicting', 'years': None})
+
+    def test_two_column_pdf_does_not_promote_inexact_or_inline_experience(self):
+        with pymupdf.open() as doc:
+            page = doc.new_page()
+            page.insert_text((45, 80), 'Backend developer')
+            page.insert_text((340, 80), 'Total Experience: 6+ years')
+            page.insert_text((45, 100), 'Minimum Total Experience: 4 years')
+            result = parse_bytes(doc.tobytes(), 'two-columns-inexact.pdf')
+        self.assertEqual(extract_experience(result['segments'])['scopes']['total'],
+                         {'status': 'unknown', 'years': None})
 
     def test_ocr_failure_does_not_return_partial_digital_cv(self):
         with pymupdf.open(stream=self.scanned_pdf(), filetype='pdf') as doc:

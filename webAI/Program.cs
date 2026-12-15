@@ -122,6 +122,7 @@ using (var scope = app.Services.CreateScope()) {
     var db = scope.ServiceProvider.GetRequiredService<RecruitmentDbContext>();
     await DocumentStorageSetup.InitializeAsync(db);
     await CvReviewSetup.InitializeAsync(db);
+    await scope.ServiceProvider.GetRequiredService<CvReviewService>().BackfillProvisionalExperienceAsync();
     await ApplicationMessageSetup.InitializeAsync(db);
     await InterviewSessionSetup.InitializeAsync(db);
     await PrimaryResumeSetup.InitializeAsync(db);

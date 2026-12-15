@@ -48,6 +48,7 @@ await using var db = new RecruitmentDbContext(options);
 var initialCount = await db.Documents.LongCountAsync();
 var initialBytes = await db.Documents.SumAsync(d => (long)d.Data.Length);
 await using (var transaction = await db.Database.BeginTransactionAsync()) {
+    await PrimaryResumeSetup.InitializeAsync(db);
     var store = new PrivateDocumentStore(db, Budget(initialCount + 1, initialBytes + pdf.Length));
     var key = await store.SaveAsync(Upload(pdf));
     Check(await db.Documents.AnyAsync(d => d.StorageKey == key), "Exact quota boundary failed");

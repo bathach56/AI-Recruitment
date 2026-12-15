@@ -17,3 +17,9 @@ Thư mục này chứa fixture phục vụ phát triển, kiểm thử parser v�
 2. Dùng `sample_jds.json` làm input Job Description.
 3. Ghi rõ version dataset, cấu hình mô hình, ngưỡng và thời điểm chạy cho mọi thí nghiệm.
 4. Chỉ công bố Precision, Recall, F1-score và Processing Time sau khi chạy pipeline có thể tái lập trên ground truth đã được xác nhận.
+
+## CV thật dùng để kiểm thử
+
+Đặt bản CV đã ẩn thông tin nhận dạng và được phép dùng cho đồ án trong `data/private_test/cvs/`. Dùng mã như `CV_001.pdf` hoặc `CV_002.docx`. Git bỏ qua toàn bộ thư mục `data/private_test/`.
+
+Khi đánh giá độ chính xác, đặt JD tương ứng trong `data/private_test/jds/` và ghi mã CV, mã JD và nhãn do người đánh giá chốt vào `data/private_test/labels.csv`. Khi chỉ có CV, dùng thư mục này để kiểm thử đọc và trích xuất nội dung.

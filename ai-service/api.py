@@ -13,6 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_valida
 from starlette.concurrency import run_in_threadpool
 
 from core.document_parser import MAX_BYTES, ParseError, parse_bytes
+from core.experience_review import find_experience_passages
 from core.hybrid import analyze
 from core.sbert_baseline import SbertBaseline
 from core.text_features import SkillEvidence
@@ -97,6 +98,7 @@ class Engine:
                 if request.model_type == 'TF-IDF':
                     detail['fit_metadata'] = self.tfidf.metadata()
                 scores = dict(semantic=detail['overall_score'], skills=None, experience=None)
+            detail['experience_review_evidence'] = find_experience_passages(segments)
             return {'success': True, 'cv_id': request.cv_id, 'job_id': request.job_id,
                     'model_used': request.model_type, 'overall_score': detail['overall_score'],
                     'status': detail.get('status', 'computed'),

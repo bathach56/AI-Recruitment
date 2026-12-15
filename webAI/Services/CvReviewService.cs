@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Globalization;
 using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
@@ -66,6 +67,173 @@ public class CvReviewService(RecruitmentDbContext db, PrivateDocumentStore files
         return match.Success&&double.TryParse(match.Groups["years"].Value.Replace(',','.'),NumberStyles.AllowDecimalPoint,CultureInfo.InvariantCulture,out var years)&&years<=100?years:null;
     }
 
+    public static bool NeedsExperienceScore(JsonElement? result)
+    {
+        return result is { ValueKind: JsonValueKind.Object } aiResult
+            && aiResult.TryGetProperty("model_used", out var model) && model.ValueKind == JsonValueKind.String && model.GetString() == "Hybrid"
+            && aiResult.TryGetProperty("status", out var status) && status.ValueKind == JsonValueKind.String && status.GetString() == "incomplete"
+            && aiResult.TryGetProperty("breakdown", out var breakdown) && breakdown.ValueKind == JsonValueKind.Object
+            && breakdown.TryGetProperty("experience_score", out var score) && score.ValueKind == JsonValueKind.Null
+            && aiResult.TryGetProperty("explanation", out var explanation) && explanation.ValueKind == JsonValueKind.Object
+            && explanation.TryGetProperty("experience", out var experience) && experience.ValueKind == JsonValueKind.Object
+            && experience.TryGetProperty("candidate_years", out var years) && years.ValueKind == JsonValueKind.Null
+            && explanation.TryGetProperty("missing_components", out var missing) && missing.ValueKind == JsonValueKind.Array
+            && missing.EnumerateArray().Any(component => component.ValueKind == JsonValueKind.String && component.GetString() == "experience");
+    }
+
+    public static bool CanReviewExperience(JsonElement? result)
+    {
+        if (NeedsExperienceScore(result))
+            return true;
+
+        return result is { ValueKind: JsonValueKind.Object } aiResult
+            && aiResult.TryGetProperty("model_used", out var model) && model.ValueKind == JsonValueKind.String && model.GetString() == "Hybrid"
+            && aiResult.TryGetProperty("breakdown", out var breakdown) && breakdown.ValueKind == JsonValueKind.Object
+            && breakdown.TryGetProperty("experience_score", out var score) && score.ValueKind == JsonValueKind.Number
+            && score.TryGetDouble(out var points) && double.IsFinite(points) && points is >= 0 and <= 100
+            && aiResult.TryGetProperty("explanation", out var explanation) && explanation.ValueKind == JsonValueKind.Object
+            && explanation.TryGetProperty("normalized_weights", out var weights) && weights.ValueKind == JsonValueKind.Object
+            && weights.TryGetProperty("experience", out var weight) && weight.ValueKind == JsonValueKind.Number
+            && weight.TryGetDouble(out var fraction) && fraction is > 0 and <= 1;
+    }
+
+    public static string? ExperienceExtractionStatus(JsonElement? result) =>
+        result is { ValueKind: JsonValueKind.Object } aiResult
+        && aiResult.TryGetProperty("explanation", out var explanation) && explanation.ValueKind == JsonValueKind.Object
+        && explanation.TryGetProperty("experience", out var experience) && experience.ValueKind == JsonValueKind.Object
+        && experience.TryGetProperty("status", out var status) && status.ValueKind == JsonValueKind.String
+            ? status.GetString() : null;
+
+    private static bool TryGetProvisionalExperienceTotal(
+        AiMatchingRequest? configuration, JsonElement result, double? semantic, double? skills, out double? total)
+    {
+        total = null;
+        if (configuration?.Weights is not { ExperienceWeight: > 0 } weights
+            || !NeedsExperienceScore(result) || ExperienceExtractionStatus(result) is not ("unknown" or "conflicting"))
+            return false;
+        total = CombineReviewedExperience(weights, semantic, skills, 0);
+        return true;
+    }
+
+    public async Task BackfillProvisionalExperienceAsync()
+    {
+        var lastId = 0;
+        while (true)
+        {
+            var candidates = await (from item in db.CvReviewItems.AsNoTracking()
+                join batch in db.CvReviewBatches.AsNoTracking() on item.BatchId equals batch.Id
+                where item.Id > lastId && item.State == "Incomplete" && item.Score == null
+                    && item.ExperienceScore == null && item.ResultJson != "" && batch.Model == "Hybrid"
+                orderby item.Id
+                select new { item.Id, item.ResultJson, item.SemanticScore, item.SkillScore, batch.ConfigurationJson })
+                .Take(64).ToListAsync();
+            if (candidates.Count == 0)
+                return;
+
+            foreach (var item in candidates)
+            {
+                double? total;
+                try
+                {
+                    var configuration = JsonSerializer.Deserialize<AiMatchingRequest>(item.ConfigurationJson, Json);
+                    var result = JsonSerializer.Deserialize<JsonElement>(item.ResultJson);
+                    if (!TryGetProvisionalExperienceTotal(configuration, result, item.SemanticScore, item.SkillScore, out total))
+                        continue;
+                }
+                catch (Exception ex) when (ex is JsonException or InvalidOperationException)
+                {
+                    logger.LogWarning(ex, "Cannot calculate provisional experience for saved review {ItemId}", item.Id);
+                    continue;
+                }
+
+                await db.CvReviewItems.Where(i => i.Id == item.Id && i.State == "Incomplete"
+                        && i.Score == null && i.ExperienceScore == null && i.ResultJson == item.ResultJson)
+                    .ExecuteUpdateAsync(update => update.SetProperty(i => i.ExperienceScore, 0.0)
+                        .SetProperty(i => i.Score, total)
+                        .SetProperty(i => i.State, total.HasValue ? "Complete" : "Incomplete"));
+            }
+            lastId = candidates[^1].Id;
+        }
+    }
+
+    public async Task<CvReviewItem?> SaveExperienceScoreAsync(
+        Guid batchId, int itemId, int companyId, string reviewer, double score, CancellationToken ct,
+        int? expectedReviewCount = null, double? confirmedYears = null, string? reviewerName = null)
+    {
+        if (!double.IsFinite(score) || score < 0 || score > 100)
+            throw new ArgumentException("Nhập điểm kinh nghiệm từ 0 đến 100.");
+        if (confirmedYears is double years && (!double.IsFinite(years) || years < 0 || years > 100))
+            throw new ArgumentException("Nhập số năm kinh nghiệm từ 0 đến 100.");
+
+        var batch = await db.CvReviewBatches.AsNoTracking()
+            .SingleOrDefaultAsync(b => b.Id == batchId && b.CompanyId == companyId, ct);
+        if (batch == null)
+            return null;
+        var item = await db.CvReviewItems.AsNoTracking()
+            .SingleOrDefaultAsync(i => i.Id == itemId && i.BatchId == batchId, ct);
+        if (item == null)
+            return null;
+        if (batch.Model != "Hybrid" || item.State is not ("Incomplete" or "Complete")
+            || string.IsNullOrEmpty(item.ResultJson)
+            || !CanReviewExperience(JsonSerializer.Deserialize<JsonElement>(item.ResultJson)))
+            throw new InvalidOperationException("Chỉ có thể rà soát điểm kinh nghiệm cho hồ sơ Hybrid đã xét có sử dụng tiêu chí kinh nghiệm.");
+
+        var weights = JsonSerializer.Deserialize<AiMatchingRequest>(batch.ConfigurationJson, Json)?.Weights;
+        if (weights == null || weights.ExperienceWeight <= 0)
+            throw new InvalidOperationException("Đợt này chưa có trọng số kinh nghiệm hợp lệ.");
+        var combined = CombineReviewedExperience(weights, item.SemanticScore, item.SkillScore, score);
+        var result = JsonNode.Parse(item.ResultJson)!.AsObject();
+        // Older results stored one review. Preserve it when adding the first revision.
+        var history = result["recruiter_experience_review_history"] as JsonArray ?? new JsonArray();
+        if (history.Count == 0 && result["recruiter_experience_review"] is JsonObject priorReview)
+            history.Add(priorReview.DeepClone());
+        if ((expectedReviewCount ?? 0) != history.Count)
+            throw new InvalidOperationException("Hồ sơ có lượt chấm mới. Hãy mở lại hồ sơ trước khi lưu.");
+
+        var review = JsonSerializer.SerializeToNode(new
+        {
+            score,
+            confirmedYears,
+            overallScore = combined,
+            reviewedAt = DateTimeOffset.UtcNow,
+            reviewer,
+            reviewerName
+        }, Json)!;
+        history.Add(review.DeepClone());
+        if (history.Parent == null)
+            result["recruiter_experience_review_history"] = history;
+        result["recruiter_experience_review"] = review;
+        var previous = item.ResultJson;
+        var updated = result.ToJsonString(Json);
+        var state = combined.HasValue ? "Complete" : "Incomplete";
+        var changed = await db.CvReviewItems
+            .Where(i => i.Id == itemId && i.BatchId == batchId && i.ResultJson == previous)
+            .ExecuteUpdateAsync(setters => setters
+                .SetProperty(i => i.ExperienceScore, score)
+                .SetProperty(i => i.Score, combined)
+                .SetProperty(i => i.State, state)
+                .SetProperty(i => i.ResultJson, updated), ct);
+        if (changed == 0)
+            throw new InvalidOperationException("Kết quả đã thay đổi. Hãy mở lại hồ sơ trước khi lưu.");
+
+        item.ExperienceScore = score;
+        item.Score = combined;
+        item.State = state;
+        item.ResultJson = updated;
+        return item;
+    }
+
+    public static double? CombineReviewedExperience(MatchWeights weights, double? semantic, double? skills, double experience)
+    {
+        var components = new[] { (weights.SemanticWeight, semantic), (weights.SkillWeight, skills), (weights.ExperienceWeight, (double?)experience) };
+        var totalWeight = components.Sum(c => c.Item1);
+        if (components.Any(c => !double.IsFinite(c.Item1) || c.Item1 < 0 || c.Item1 > 1) || totalWeight <= 0)
+            throw new InvalidOperationException("Trọng số của đợt xét không hợp lệ.");
+        if (components.Any(c => c.Item1 > 0 && c.Item2 == null))
+            return null;
+        return Math.Clamp(components.Sum(c => (c.Item1 / totalWeight) * (c.Item2 ?? 0)), 0, 100);
+    }
+
     public async Task<CvReviewItem?> AnalyzeAsync(Guid batchId,int itemId,int companyId,CancellationToken ct)
     {
         var batch=await db.CvReviewBatches.SingleOrDefaultAsync(b=>b.Id==batchId&&b.CompanyId==companyId,ct);
@@ -91,6 +259,11 @@ public class CvReviewService(RecruitmentDbContext db, PrivateDocumentStore files
             item.Score=Score(result,"overall_score");if((status=="computed")!=(item.Score!=null))throw new InvalidDataException("Contradictory AI response");
             var breakdown=result.GetProperty("breakdown");item.SemanticScore=Score(breakdown,"semantic_score");
             item.SkillScore=batch.Model=="Hybrid"?Score(breakdown,"skill_score"):null;item.ExperienceScore=batch.Model=="Hybrid"?Score(breakdown,"experience_score"):null;
+            if (item.ExperienceScore == null && TryGetProvisionalExperienceTotal(config, result, item.SemanticScore, item.SkillScore, out var total))
+            {
+                item.ExperienceScore = 0;
+                item.Score = total;
+            }
             item.ResultJson=result.GetRawText();item.State=item.Score==null?"Incomplete":"Complete";
         }catch(Exception ex){logger.LogWarning(ex,"CV review failed for item {ItemId}",itemId);item.State="Error";item.ResultJson="";item.Score=null;item.SemanticScore=null;item.SkillScore=null;item.ExperienceScore=null;
             item.Error=ex is HttpRequestException?"Dịch vụ AI không sẵn sàng hoặc không đọc được CV. Có thể chạy lại.":ex is OperationCanceledException?"Yêu cầu đã dừng hoặc quá thời gian. Có thể chạy lại.":"Không phân tích được CV hoặc kết quả AI không hợp lệ. Kiểm tra tệp và thử lại.";}

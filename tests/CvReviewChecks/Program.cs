@@ -43,6 +43,7 @@ using(var zip=new ZipArchive(new MemoryStream(export))) {using var stream=zip.Ge
 var options=new DbContextOptionsBuilder<RecruitmentDbContext>().UseSqlServer("Server=(localdb)\\MSSQLLocalDB;Database=AIRecruitmentDb;Integrated Security=true;TrustServerCertificate=true").Options;
 await using var db=new RecruitmentDbContext(options);await using var transaction=await db.Database.BeginTransactionAsync();
 try {
+    await PrimaryResumeSetup.InitializeAsync(db);
     var company=await (from c in db.Companies join u in db.Users on c.OwnerSubject equals u.UserId.ToString() where u.RoleName=="Recruiter"&&u.IsActive orderby c.Id select c.Id).FirstAsync();
     var postedJob=await db.Jobs.Where(j=>j.CompanyId==company).OrderBy(j=>j.Id).FirstAsync();
     var applicationIds=await db.Applications.Where(a=>a.JobId==postedJob.Id).Select(a=>a.Id).Take(2).ToListAsync();
@@ -217,6 +218,10 @@ try {
     var copied=await db.Jobs.SingleAsync(j=>j.Id==copyResult.GetProperty("id").GetInt32());
     Check(copied.Id!=categoryJob.Id&&copied.Status=="Draft"&&copied.Description==categoryJob.Description&&copied.CompanyId==categoryJob.CompanyId,"Copy did not create an independent owned draft");
     Check(!await db.Applications.AnyAsync(a=>a.JobId==copied.Id)&&lockedSnapshot.ConfigurationJson==frozenJson,"Copy changed old applications or AI snapshot");
+    copied.Status="Published";await db.SaveChangesAsync();
+    Check(await inbox.JobStatus(copied.Id,new StatusRequest{Status="Draft"}) is ConflictObjectResult,"Published JD was allowed to return to editable draft");
+    Check(await inbox.JobStatus(copied.Id,new StatusRequest{Status="Closed"}) is OkResult,"Published JD could not be closed");
+    Check(await inbox.JobStatus(copied.Id,new StatusRequest{Status="Draft"}) is ConflictObjectResult,"Closed JD was allowed to return to editable draft");
     Check(await inbox.UpdateJob(postedJob.Id,editRequest) is ConflictObjectResult,"Editing a published JD with applications was allowed");
     inbox.ControllerContext.HttpContext.User=new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier,other.OwnerSubject),new Claim(ClaimTypes.Role,"Recruiter")],"test"));
     Check(await inbox.OwnJob(categoryJob.Id) is NotFoundResult&&await inbox.UpdateJob(categoryJob.Id,editRequest) is NotFoundResult,"Cross-company draft access allowed");

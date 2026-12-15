@@ -481,16 +481,6 @@
             $('requestError').hidden = !message;
             if (message) $('requestError').focus();
         };
-        function clearResults() {
-            activeFilter = 'all';
-            $('staleResults').hidden = true;
-            $('resultCards').replaceChildren();
-            $('resultsSection').hidden = true;
-            $('emptyResults').hidden = false;
-            $('requestProgress').hidden = true;
-            $('requestActivity').hidden = true;
-            showError('');
-        }
         function invalidateResults() {
             if(batchEntries.length){batchStale=true;renderBatch()}
             $('staleResults').hidden = $('resultsSection').hidden;
@@ -660,11 +650,10 @@
                 const form=new FormData();form.append('requestJson',JSON.stringify({jobId:selectedJob().id,runInBackground:true,configuration:payload,applicationIds:[...selectedApplications],externalRows:externalSelection}));
                 uploadSelection.forEach(f=>form.append('files',f));
                 const saved=await reviewRequest('/api/recruiter/reviews',{method:'POST',body:form});
-                reviewId=saved.id;const detail=await reviewRequest('/api/recruiter/reviews/'+reviewId);
-                clearResults();batchStale=false;batchPayload=detail.configuration;batchMode=mode;selectedEntry=null;displayedData=null;
-                batchEntries=detail.items.map((item,index)=>({index,name:item.name,remoteId:item.id,state:'queued'}));
-                $('savedReviewLink').href='/ReviewResults?batch='+reviewId;$('savedReviewLink').hidden=false;
-                location.href='/ReviewResults?batch='+encodeURIComponent(reviewId);
+                reviewId=saved.id;
+                const resultsUrl='/ReviewResults?batch='+encodeURIComponent(reviewId);
+                $('savedReviewLink').href=resultsUrl;$('savedReviewLink').hidden=false;
+                location.href=resultsUrl;
             }catch(error){showError(error.message)}finally{busy=false;$('matchingFields').disabled=false;$('analyzeButton').textContent='Phân tích đợt mới'}
         });
     }

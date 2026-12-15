@@ -15,16 +15,44 @@
  function controls(){for(const id of ['careerChatSend','careerChatNew','careerChatHistory','careerChatCv','careerChatRetry','careerChatConsent'])$(id).disabled=busy; $('careerChatSend').disabled=busy||!ready||!$('careerChatConsent').checked;$('careerChatDelete').disabled=busy||!current;}
  function render(turns=[]){$('careerChatTurns').innerHTML=turns.length?turns.map(markup).join(''):'<p>Bạn muốn chuẩn bị gì cho cơ hội tiếp theo? Có thể hỏi chung hoặc chọn CV để được tư vấn sát hồ sơ hơn.</p>';const log=$('careerChatTurns');log.scrollTop=log.scrollHeight;}
  async function history(){const sessions=await api('/api/interview');$('careerChatHistory').innerHTML='<option value="">Trò chuyện mới</option>'+sessions.map(s=>`<option value="${esc(s.id)}">${esc(s.targetRole)} · ${esc(s.resumeName)}</option>`).join('');$('careerChatHistory').value=current?.id||'';}
- async function check(){const result=await api('/api/interview/status');ready=result.ready;status(result.message||(ready?'Gemini đã kết nối. Xác nhận chia sẻ dữ liệu để gửi câu hỏi.':'Gemini chưa sẵn sàng. Kiểm tra Python, GEMINI_API_KEY, GEMINI_MODEL và internet.'));controls();}
- async function initialize(){if(initialized)return;const account=await api('/api/account/session');token=account.token;await history();const cvs=await api('/api/workspace/resumes');$('careerChatCv').innerHTML='<option value="0">Không dùng CV — hỏi chung</option>'+cvs.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('');initialized=true;await check();}
- $('careerChatToggle').onclick=async()=>{panel.hidden=!panel.hidden;$('careerChatToggle').setAttribute('aria-expanded',String(!panel.hidden));if(!panel.hidden){try{await initialize();$('careerChatInput').focus()}catch(e){status(e.message)}}};
+ async function refreshConnection(){
+  if(busy)return;
+  busy=true;ready=false;controls();status('Đang kiểm tra kết nối Gemini…');
+  try{
+   if(!initialized){
+    const account=await api('/api/account/session');
+    token=account.token;
+    await history();
+    const cvs=await api('/api/workspace/resumes');
+    $('careerChatCv').innerHTML='<option value="0">Không dùng CV — hỏi chung</option>'+cvs.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('');
+    initialized=true;
+   }
+   const result=await api('/api/interview/status');ready=result.ready;
+   status(result.message||(ready?'Gemini đã kết nối. Xác nhận chia sẻ dữ liệu để gửi câu hỏi.':'Gemini chưa sẵn sàng. Kiểm tra Python, GEMINI_API_KEY, GEMINI_MODEL và internet.'));
+  }catch(e){status(e.message)}finally{busy=false;controls()}
+ }
+ $('careerChatToggle').onclick=async()=>{panel.hidden=!panel.hidden;$('careerChatToggle').setAttribute('aria-expanded',String(!panel.hidden));if(!panel.hidden){if(!ready)await refreshConnection();if(!panel.hidden)$('careerChatInput').focus()}};
  $('careerChatClose').onclick=()=>{panel.hidden=true;$('careerChatToggle').setAttribute('aria-expanded','false');$('careerChatToggle').focus()};
  panel.addEventListener('keydown',event=>{if(event.key==='Escape')$('careerChatClose').click()});
  function reset(){$('careerChatConsent').checked=false;current=null;pending=null;$('careerChatHistory').value='';render();controls();}
  $('careerChatNew').onclick=()=>{if(busy)return;reset();$('careerChatInput').value='';status('Cuộc trò chuyện mới. Hãy nhập câu hỏi.');};
  $('careerChatCv').onchange=()=>{if(!busy){reset();status('CV đã đổi. Câu hỏi tiếp theo sẽ mở cuộc trò chuyện mới.')}};
- $('careerChatHistory').onchange=async()=>{if(busy)return;const id=$('careerChatHistory').value;if(!id){reset();return}busy=true;controls();try{$('careerChatConsent').checked=false;current=await api('/api/interview/'+encodeURIComponent(id));pending=null;$('careerChatInput').value='';$('careerChatCv').value=String(current.resumeId);render(current.turns);status('Đã mở cuộc trò chuyện đã lưu.')}catch(e){current=null;status(e.message)}finally{busy=false;controls()}};
- $('careerChatRetry').onclick=async()=>{if(busy)return;try{await initialize();await check()}catch(e){status(e.message)}};
+ $('careerChatHistory').onchange=async()=>{
+  if(busy)return;
+  const select=$('careerChatHistory'),id=select.value;
+  if(!id){reset();return}
+  busy=true;controls();
+  try{
+   $('careerChatConsent').checked=false;
+   current=await api('/api/interview/'+encodeURIComponent(id));
+   pending=null;
+   $('careerChatInput').value='';
+   $('careerChatCv').value=String(current.resumeId);
+   render(current.turns);status('Đã mở cuộc trò chuyện đã lưu.');
+  }catch(e){select.value=current?.id||'';status(e.message)}
+  finally{busy=false;controls()}
+ };
+ $('careerChatRetry').onclick=refreshConnection;
  $('careerChatDelete').onclick=async()=>{if(busy||!current||!confirm('Xóa cuộc trò chuyện và bản nội dung CV trong cuộc trò chuyện này?'))return;busy=true;controls();try{await api('/api/interview/'+current.id,'DELETE');reset();await history();status('Đã xóa cuộc trò chuyện.')}catch(e){status(e.message)}finally{busy=false;controls()}};
  $('careerChatConsent').onchange=controls;
  document.querySelectorAll('[data-career-prompt]').forEach(button=>button.onclick=()=>{if(!busy){$('careerChatInput').value=button.dataset.careerPrompt;$('careerChatInput').focus()}});

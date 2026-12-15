@@ -99,6 +99,28 @@
 .feedback-preview-text{white-space:pre-wrap;overflow-wrap:anywhere;max-height:30vh;overflow:auto}
 @media(max-width:1100px){#feedbackCandidates{grid-template-columns:1fr}}
 @media(max-width:600px){.feedback-filters{grid-template-columns:1fr}.feedback-selection{align-items:flex-start}.feedback-candidate{padding:16px}}
+.review-evidence-page{padding-block:10px;border-bottom:1px solid var(--line)}
+.review-evidence-page-header{display:flex;align-items:baseline;justify-content:space-between;gap:6px 16px;flex-wrap:wrap;font-size:13px}
+.review-evidence-link{color:var(--blue);font-size:12px;text-decoration:underline;text-underline-offset:2px}
+.review-evidence-page blockquote{white-space:pre-line;overflow-wrap:anywhere;margin:6px 0 0;padding-left:9px;border-left:2px solid var(--line);font-size:13px;line-height:1.5}
+.review-evidence-excerpts{margin-top:6px}
+.review-evidence-excerpts summary{cursor:pointer;font-size:13px;color:var(--blue)}
+.review-evidence-page small{display:block;margin-top:7px;font-size:12px;color:var(--muted)}
+.experience-review-panel{margin-block:16px;padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--surface-alt)}
+.experience-review-panel h3,.experience-review-panel p{margin:0;overflow-wrap:anywhere}
+.experience-review-panel small{display:block;color:var(--muted);overflow-wrap:anywhere}
+.experience-review-header,.experience-review-actions{display:flex;align-items:flex-start;justify-content:space-between;gap:12px 16px;flex-wrap:wrap}
+.experience-review-header>div{min-width:0;max-width:100%}
+.experience-review-header .experience-review-value{margin-block:6px;color:var(--blue);font-weight:650}
+.experience-review-panel .button{min-height:44px;margin:0}
+.experience-review-form{display:grid;gap:12px}
+.experience-review-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px}
+.experience-review-actions{justify-content:flex-start}
+.experience-review-history{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.experience-review-panel summary{cursor:pointer;font-weight:600;padding-block:8px}
+.experience-review-history ol{margin:8px 0 0;padding-inline-start:22px}
+.experience-review-history li+li{margin-top:10px}
+.experience-ai-history[open]>:not(summary){margin-block:5px}
 .feedback-history-panel>p{font-size:12px;color:var(--muted);line-height:1.7}
 .feedback-message{padding:18px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
 .feedback-message .row{justify-content:space-between;gap:8px}

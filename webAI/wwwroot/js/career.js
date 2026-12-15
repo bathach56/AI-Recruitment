@@ -73,11 +73,13 @@
  }
  async function loadHomeSidebar(){
   const root=$('#homeSidebar');if(!root)return;
-  if(session?.role!=='Candidate'){
-   root.innerHTML=companySpotlight()+`<section class="panel home-side-card home-cv-card"><span class="home-side-icon">${icon('document')}</span><h3>Chuẩn bị cho cơ hội mới</h3><p>Tạo CV, lưu việc quan tâm và theo dõi hồ sơ trong tài khoản ứng viên.</p>${button('Hồ sơ của bạn '+icon('arrow'),'/Candidate','full')}</section>`;
+  const spotlight=companySpotlight();
+  if(!session?.authenticated||session.role!=='Candidate'){
+   root.innerHTML=spotlight;
    return;
   }
-  root.innerHTML=companySpotlight()+['CV chính của bạn','Hồ sơ ứng tuyển','Việc đã lưu'].map((title,i)=>`<section class="panel home-side-card" id="homeSide${i}" aria-live="polite"><h3>${title}</h3><p>Đang tải…</p></section>`).join('');
+  const candidateCard=`<section class="panel home-side-card home-cv-card"><span class="home-side-icon">${icon('document')}</span><h3>Chuẩn bị cho cơ hội mới</h3><p>Tạo CV, lưu việc quan tâm và theo dõi hồ sơ trong tài khoản ứng viên.</p>${button('Hồ sơ của bạn '+icon('arrow'),'/Candidate','full')}</section>`;
+  root.innerHTML=spotlight+candidateCard+['CV chính của bạn','Hồ sơ ứng tuyển','Việc đã lưu'].map((title,i)=>`<section class="panel home-side-card" id="homeSide${i}" aria-live="polite"><h3>${title}</h3><p>Đang tải…</p></section>`).join('');
   const sections=[
    ['workspace/resumes',list=>{
     const cv=list.find(r=>r.isPrimary);
@@ -137,7 +139,9 @@
   if(!job){app.innerHTML=`<div class="container">${empty('search',jobsError?'Chưa tải được công việc':'Không tìm thấy công việc',jobsError||'Tin này có thể đã hết hạn hoặc không còn hiển thị.',button('Khám phá việc làm','/'))}</div>`;return}
   document.title=`${job.title} · RecruitAI`;
   app.innerHTML=`<div class="container"><div class="page-heading"><div class="breadcrumbs"><a href="/">Việc làm</a>${icon('chevron')}<span>${esc(job.category)}</span></div></div><div class="detail-grid"><div class="content-stack"><section class="panel job-detail-head"><div class="row">${logo(job.company)}<div><strong>${esc(job.company.name)}</strong><p>${esc(job.company.industry)}</p></div><span class="spacer"></span>${job.urgent?'<span class="urgent">Đang cần nhân lực</span>':''}</div><h1>${esc(job.title)}</h1><div class="job-meta"><span class="salary">${icon('wallet')}${salary(job)}</span><span>${icon('location')}${esc(job.district)}, ${esc(job.city)}</span><span>${icon('clock')}Hạn nộp ${new Date(job.deadline).toLocaleDateString('vi-VN')}</span></div><div class="tags">${job.skills.split(',').map(s=>`<span class="tag">${esc(s)}</span>`).join('')}</div><div class="detail-actions"><button class="button" id="applyJob">${icon('upload')}Ứng tuyển ngay</button>${saveButton(job)}</div></section>${job.isDemo?notice('Tin minh họa cho bản thiết kế. Không tiếp nhận hồ sơ hoặc gửi CV đến doanh nghiệp này.'):''}${[['Mô tả công việc',job.description],['Yêu cầu ứng viên',job.requirements],['Quyền lợi',job.benefits]].map(([title,text])=>`<section class="panel detail-section"><h2>${title}</h2><p>${esc(text)}</p></section>`).join('')}</div><aside class="panel detail-summary"><h3>Thông tin chung</h3>${[['wallet','Mức lương',salary(job)],['briefcase','Kinh nghiệm',job.experience],['clock','Hình thức',job.employmentType],['building','Cách làm việc',job.workMode],['people','Số lượng tuyển',`${job.vacancies} người`],['location','Địa điểm',`${job.district}, ${job.city}`]].map(([i,l,v])=>`<div class="fact">${icon(i)}<div><small>${l}</small><strong>${esc(v)}</strong></div></div>`).join('')}<div class="safe-note">${icon('shield')}<span>Không thu phí ứng tuyển. Hãy kiểm tra thông tin trước khi gửi hồ sơ.</span></div></aside></div></div>`;
-  if(job.canApply===false){$('#applyJob').disabled=true;$('#applyJob').textContent='Tin đã ngừng nhận hồ sơ'}
+  const canPreviewApplication=job.isDemo&&jobState(job)==='Published';
+  if(canPreviewApplication)$('#applyJob').textContent='Xem trước ứng tuyển';
+  else if(job.canApply===false){$('#applyJob').disabled=true;$('#applyJob').textContent='Tin đã ngừng nhận hồ sơ'}
   $('#applyJob').onclick=()=>{if(!requireCandidate())return;if(job.isDemo){dialog(`<h2>Chuẩn bị hồ sơ ứng tuyển</h2><p>${esc(job.title)} · ${esc(job.company.name)}</p>${notice('Đây là tin minh họa. Hồ sơ sẽ không được gửi.')}<p>Bạn có thể tạo CV hoặc xem trước luồng lựa chọn hồ sơ.</p><label class="cv-upload" for="applyFile">${icon('upload')}<strong>Chọn CV PDF hoặc DOCX</strong><span>Tối đa 10 MiB · Chỉ xem trước trên thiết bị</span></label><input type="file" id="applyFile" class="sr-only" accept=".pdf,.docx"><p id="applyFileStatus" role="status"></p><div class="field mt"><label for="coverLetter">Lời giới thiệu</label><textarea id="coverLetter" placeholder="Chia sẻ ngắn gọn vì sao bạn phù hợp…" maxlength="4000"></textarea></div><div class="row mt">${button('Tạo CV','/Candidate?tab=builder','secondary')}<button class="button" disabled>Gửi hồ sơ (chưa khả dụng)</button></div>`);$('#applyFile').onchange=e=>{const f=e.target.files[0],error=validateFile(f);$('#applyFileStatus').textContent=error||(f?`${f.name} · Đã chọn trên thiết bị, chưa gửi`:'Chưa chọn CV')}}else applyDialog(job)};
  }
  const candidateTabs=[['profile','user','Thông tin cá nhân'],['resumes','document','CV của tôi'],['builder','pen','Tạo CV mới'],['applications','briefcase','Việc đã ứng tuyển'],['saved','bookmark','Việc đã lưu'],['notifications','bell','Thông báo']];

@@ -43,3 +43,13 @@ test('core screening journey links five working destinations and preserves JD co
 test('experience normalization preserves database labels while equating range dash variants',()=>{
  const s=setup().subject;assert.equal(s.normalizeExperience(' 2 - 4 năm '),'2–4 năm');assert.equal(s.normalizeExperience('1–2 năm'),'1–2 năm');assert.equal(s.normalizeExperience('Dưới 1 năm'),'Dưới 1 năm');
 });
+test('published demo jobs can open the existing preview while closed jobs stay disabled',()=>{
+ const start=source.indexOf("  const canPreviewApplication=");
+ const end=source.indexOf('\n }\n const candidateTabs',start);
+ for(const [status,disabled] of [['Published',false],['Closed',true],['Expired',true]]){
+  const job={isDemo:true,canApply:false,status},control={disabled:false};
+  vm.runInNewContext(source.slice(start,end),{job,$:()=>control,jobState:value=>value.status});
+  assert.equal(control.disabled,disabled);
+  assert.equal(control.textContent,disabled?'Tin đã ngừng nhận hồ sơ':'Xem trước ứng tuyển');
+ }
+});
