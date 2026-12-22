@@ -2,44 +2,37 @@
 <section class="workspace-heading mb-4">
     <div>
 
-        <h1 class="mt-2 mb-2" id="workspaceTitle">AI đối chiếu CV với JD</h1>
-        <p class="text-secondary mb-0" id="workspaceIntro">Chọn JD của công ty, thêm nhóm CV và phân tích bằng phương pháp NLP. Rà soát điểm cùng bằng chứng trước khi gửi kết quả.</p>
+        <h1 class="mt-2 mb-2" id="workspaceTitle">Đối chiếu CV &amp; JD</h1>
     </div>
     <div class="connection-panel">
         <span class="connection-badge" id="connectionStatus" role="status">Đang kiểm tra kết nối…</span>
         <button type="button" class="btn btn-sm btn-outline-secondary" id="checkConnection" aria-label="Kiểm tra lại kết nối AI"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i></button>
     </div>
 </section>
-<ol class="studio-process" aria-label="Quy trình đối chiếu">
-    <li><span class="process-number">1</span><div><strong>Chọn tin tuyển dụng</strong><p>Dùng JD công ty đã lưu</p></div></li>
-    <li><span class="process-number">2</span><div><strong>Thêm nhóm hồ sơ</strong><p>Tối đa 50 CV PDF hoặc DOCX</p></div></li>
-    <li><span class="process-number">3</span><div><strong>Theo dõi kết quả</strong><p>Tiến độ, bằng chứng và tải Excel</p></div></li>
-</ol>
 <details class="method-explainer">
-    <summary>Ba phương pháp đối chiếu khác nhau như thế nào?<span>Hiểu cách hệ thống phân tích</span></summary>
+    <summary>So sánh phương pháp</summary>
     <div class="method-explainer-grid">
         <article><span class="method-symbol">Aa</span><h3>TF-IDF</h3><p>So sánh từ vựng trong CV và JD bằng cosine similarity. Phương pháp cơ sở để đối chiếu.</p></article>
         <article><span class="method-symbol">≋</span><h3>Sentence-BERT</h3><p>Biểu diễn nội dung thành vector ngữ nghĩa để so sánh mức độ tương đồng CV–JD.</p></article>
-        <article><span class="method-symbol">+</span><h3>Phương pháp kết hợp</h3><p>Kết hợp ngữ nghĩa, kỹ năng và kinh nghiệm. Trọng số có thể điều chỉnh để thử nghiệm.</p></article>
+        <article><span class="method-symbol">+</span><h3>Phương pháp kết hợp</h3><p>Kết hợp ngữ nghĩa, kỹ năng và kinh nghiệm. Trọng số mặc định chưa được kiểm chứng bằng thực nghiệm.</p></article>
     </div>
-    <p class="method-research-note">Điểm phù hợp của một CV–JD khác với Precision, Recall và F1 của một thí nghiệm có nhãn. Chưa kết luận phương pháp nào tốt nhất.</p>
 </details>
-<section class="queue-destination"><div><h2>Chuẩn bị tại đây, theo dõi ở Kết quả xét CV</h2><p>Đợt xét được lưu và chạy trên máy chủ. Mở kết quả để xem tiến độ, tạm dừng, lọc điểm và tải Excel.</p></div><a class="button secondary" href="/ReviewResults">Xem các đợt đã lưu</a><a id="savedReviewLink" class="button" href="/ReviewResults" hidden>Mở đợt vừa tạo</a></section>
+<section class="queue-destination"><a class="button secondary" href="/ReviewResults">Xem các đợt đã lưu</a><a id="savedReviewLink" class="button" href="/ReviewResults" hidden>Mở đợt vừa tạo</a></section>
 <div class="row g-4 align-items-start analysis-layout">
     <div class="col-12 col-xl-5 analysis-input">
         <form id="matchingForm" class="surface-card" novalidate>
             <fieldset id="matchingFields">
 <ul class="nav workspace-tabs" role="tablist" aria-label="Thông tin so khớp"><li class="nav-item" role="presentation"><button class="nav-link active" id="jobStepTab" type="button" role="tab" data-bs-toggle="pill" data-bs-target="#jobStepPane" aria-controls="jobStepPane" aria-selected="true">01 · Tin tuyển dụng & phương pháp</button></li><li class="nav-item" role="presentation"><button class="nav-link" id="cvStepTab" type="button" role="tab" data-bs-toggle="pill" data-bs-target="#cvStepPane" aria-controls="cvStepPane" aria-selected="false">02 · Hồ sơ</button></li></ul>
 <div class="tab-content"><div class="tab-pane show active" id="jobStepPane" role="tabpanel" aria-labelledby="jobStepTab">
-                <div class="section-heading"><span class="step-number">01</span><div><h2 class="h5 mb-1">Tin tuyển dụng & phương pháp</h2><p class="small text-secondary mb-0">JD được lấy từ thông tin công ty đã lưu.</p></div></div>
+                <div class="section-heading"><span class="step-number">01</span><div><h2 class="h5 mb-1">Tin tuyển dụng & phương pháp</h2></div></div>
                 <div class="field-group mb-3"><label for="postedJob" class="form-label">Tin tuyển dụng của công ty</label><select id="postedJob" class="form-select" required aria-describedby="postedJobStatus"><option value="">Đang tải tin tuyển dụng…</option></select><p id="postedJobStatus" class="form-text" role="status"></p></div>
                 <details id="postedJobPreview" class="posted-job-preview" hidden><summary>Xem JD làm chuẩn</summary><h3 id="postedJobTitle"></h3><p id="postedJobDescription"></p><h4>Yêu cầu ứng viên</h4><p id="postedJobRequirements"></p><p id="postedJobSkills"></p><p id="postedJobExperience"></p><a id="editPostedJob" href="/Recruiter?tab=jobs" class="text-link">Quản lý tin tuyển dụng</a></details>
                 <div class="field-group mb-4"><label for="modelType" class="form-label">Phương pháp so khớp</label><select id="modelType" class="form-select"><option value="Hybrid">Kết hợp</option><option value="Sentence-BERT">Sentence-BERT (ngữ nghĩa)</option><option value="TF-IDF">TF-IDF (từ vựng)</option></select></div>
-                <div class="weight-controls" id="modelWeights" aria-label="Trọng số phương pháp kết hợp"><label for="semanticWeight">Ngữ nghĩa<input id="semanticWeight" type="range" min="0" max="100" value="50" step="5"><output for="semanticWeight" id="semanticWeightValue">50%</output></label><label for="skillWeight">Kỹ năng<input id="skillWeight" type="range" min="0" max="100" value="30" step="5"><output for="skillWeight" id="skillWeightValue">30%</output></label><label for="experienceWeight">Kinh nghiệm<input id="experienceWeight" type="range" min="0" max="100" value="20" step="5"><output for="experienceWeight" id="experienceWeightValue">20%</output></label><small id="weightTotal" role="status">Tổng 100% · Trọng số giả định, chưa tối ưu thực nghiệm.</small></div>
-<div class="method-note mb-4" id="methodNote">Kết hợp: ngữ nghĩa 50%, kỹ năng 30%, kinh nghiệm 20%. Trọng số chưa được xác thực bằng thực nghiệm. Thiếu dữ liệu ở thành phần đang dùng sẽ chưa có điểm tổng.</div>
+                <div class="weight-controls" id="modelWeights" aria-label="Trọng số phương pháp kết hợp"><label for="semanticWeight">Ngữ nghĩa<input id="semanticWeight" type="range" min="0" max="100" value="50" step="5"><output for="semanticWeight" id="semanticWeightValue">50%</output></label><label for="skillWeight">Kỹ năng<input id="skillWeight" type="range" min="0" max="100" value="30" step="5"><output for="skillWeight" id="skillWeightValue">30%</output></label><label for="experienceWeight">Kinh nghiệm<input id="experienceWeight" type="range" min="0" max="100" value="20" step="5"><output for="experienceWeight" id="experienceWeightValue">20%</output></label><small id="weightTotal" role="status">Tổng 100%</small></div>
+<div class="method-note mb-4" id="methodNote">Thiếu dữ liệu ở tiêu chí có trọng số thì không thể tính điểm tổng.</div>
                 <button type="button" id="nextCvStep" class="btn btn-primary w-100 mb-3">Đến phần thêm CV <i class="bi bi-arrow-right ms-2" aria-hidden="true"></i></button>
 </div><div class="tab-pane" id="cvStepPane" role="tabpanel" aria-labelledby="cvStepTab">
-<div class="section-heading"><span class="step-number">02</span><div><h2 class="h5 mb-1">Hồ sơ cần phân tích</h2><p class="small text-secondary mb-0" id="cvIntro">Tải CV hoặc dán nội dung văn bản.</p></div></div>
+<div class="section-heading"><span class="step-number">02</span><div><h2 class="h5 mb-1">Hồ sơ cần phân tích</h2><p class="small text-secondary mb-0" id="cvIntro">Tối đa 50 CV mỗi đợt.</p></div></div>
                 <div class="cv-source-columns">
                 <section class="cv-source-panel cv-source-web" aria-label="Hồ sơ công ty đã nhận"><h3>CV ứng tuyển trên web</h3><p>Hồ sơ ứng viên đã nộp trực tiếp vào tin tuyển dụng đang chọn của công ty.</p><p id="applicationScopeStatus" class="form-text" role="status">Chọn tin tuyển dụng để xem hồ sơ.</p><div class="source-tools"><label><input type="checkbox" id="selectAllApplications"> Chọn tất cả hồ sơ hiển thị (10 / trang)</label><input id="applicationSearch" class="form-control" type="search" aria-label="Tìm hồ sơ đã nhận" placeholder="Tìm tên / vị trí…"></div><div id="applicationChoices" class="cv-source-list"><p>Đang tải hồ sơ…</p></div></section>
                 <section class="cv-source-panel cv-source-external" aria-labelledby="externalCvTitle"><h3 id="externalCvTitle">CV nhận từ bên ngoài</h3><p>CV gửi riêng qua Gmail hoặc kênh khác: tải tệp về máy rồi thêm tại đây. Hệ thống không tự đọc hộp thư Gmail.</p>
@@ -72,15 +65,13 @@
 <div id="requestProgress" class="small text-secondary mt-3" role="status" hidden></div>
             <div id="requestError" tabindex="-1" class="alert alert-danger mt-3 mb-0" role="alert" hidden></div>
         </form>
-        <div class="availability-note mt-3"><i class="bi bi-info-circle me-2" aria-hidden="true"></i>Các đợt xét được lưu theo tài khoản công ty trong <a href="/ReviewResults">Kết quả xét CV</a>. Có thể quay lại xem, chạy tiếp và tải Excel.</div>
     </div>
     <div class="col-12 col-xl-7 analysis-output" data-retired-output hidden aria-hidden="true">
-<div class="surface-card result-toolbar"><div class="result-toolbar-title"><span class="result-indicator" aria-hidden="true"></span><h2>Kết quả & bằng chứng</h2></div><p id="recruiterContext">Kết quả từ CV và JD công ty đã lưu.</p></div>
+<div class="surface-card result-toolbar"><div class="result-toolbar-title"><span class="result-indicator" aria-hidden="true"></span><h2>Kết quả & bằng chứng</h2></div><p id="recruiterContext"></p></div>
         <div id="emptyResults" class="surface-card empty-results">
 
             <div class="review-column-heads" aria-hidden="true"><span>Yêu cầu</span><span>Bằng chứng CV</span><span>Trạng thái</span></div>
             <div class="evidence-illustration" aria-hidden="true"><div><span>JD</span><i class="bi bi-file-earmark-text"></i></div><span class="evidence-link"><i class="bi bi-arrow-left-right"></i></span><div><span>CV</span><i class="bi bi-person-vcard"></i></div></div><h2 class="h4 mt-3">Chọn tin tuyển dụng để bắt đầu</h2>
-            <p class="text-secondary mx-auto">Chọn tin tuyển dụng của công ty, chọn CV và bắt đầu phân tích. Bạn sẽ thấy mức độ tương đồng, kỹ năng được đề cập và thông tin kinh nghiệm.</p>
             <div class="empty-steps"><span><i class="bi bi-1-circle me-2" aria-hidden="true"></i>Chọn tin</span><span><i class="bi bi-2-circle me-2" aria-hidden="true"></i>Thêm CV</span><span><i class="bi bi-3-circle me-2" aria-hidden="true"></i>Xem bằng chứng</span></div>
         </div>
         <section id="resultsSection" hidden aria-label="Kết quả phân tích">

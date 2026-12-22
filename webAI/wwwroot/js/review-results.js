@@ -270,7 +270,7 @@
  }
  async function chooseBatch(id){
   if(busy)return;active=id||null;detailVersion++;pending=false;$('reviewDetail').hidden=true;$('reviewRows').replaceChildren();window.RecruitPagination?.reset($('reviewRows'));$('resumeReview').disabled=$('pauseReview').disabled=true;$('reviewActivity').textContent='';historyState();
-  $('reviewSelectionStatus').textContent=active?'Đang tải hồ sơ của đợt đã chọn…':'Chọn một đợt xét ở trên để xem danh sách CV và đánh giá AI.';
+  $('reviewSelectionStatus').textContent=active?'Đang tải hồ sơ của đợt đã chọn…':'';
   const version=++selectionVersion;try{await loadDetail()}catch(e){if(selectionVersion===version)$('reviewSelectionStatus').textContent=e.message}
  }
  async function loadHistory(){
@@ -280,7 +280,7 @@
   if(from)query.set('from',new Date(from+'T00:00:00').toISOString());if(to){const until=new Date(to+'T00:00:00');until.setDate(until.getDate()+1);query.set('to',until.toISOString())}
   if($('batchArchived').checked)query.set('includeArchived','true');
   const version=++historyVersion;$('batchSearchStatus').textContent='Đang tìm đợt xét…';const batches=await api(query.size?'?'+query:'');if(version!==historyVersion)return;history.replaceChildren();
-  $('batchSearchStatus').textContent=batches.length?`${batches.length} đợt phù hợp${batches.length===200?' (tối đa 200 đợt mới nhất; hãy thu hẹp tên hoặc ngày để tìm đợt cũ hơn)':''}.`:'Không có đợt phù hợp. Thử thay bộ lọc hoặc tạo đợt xét mới.';
+  $('batchSearchStatus').textContent=batches.length?`${batches.length} đợt phù hợp${batches.length===200?' (tối đa 200 đợt mới nhất; hãy thu hẹp tên hoặc ngày để tìm đợt cũ hơn)':''}.`:'Không có đợt phù hợp.';
   const label=node('label','Chọn đợt xét'),select=node('select');select.className='review-batch-select';select.setAttribute('aria-label','Chọn đợt xét đã lưu');
   const placeholder=node('option','— Chọn một đợt xét —');placeholder.value='';select.append(placeholder);
   batches.forEach(b=>{const option=node('option',`${b.title} · ${window.RecruitVietnamese?.modelName(b.model)||b.model} · ${b.completed}/${b.total} đã xét · ${new Date(b.createdAt).toLocaleString('vi-VN')}`);option.value=b.id;select.append(option)});

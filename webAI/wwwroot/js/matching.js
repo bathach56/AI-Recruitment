@@ -438,8 +438,7 @@
         function updateWeights() {
             const total = weightIds.reduce((sum, id) => sum + Number($(id).value), 0);
             weightIds.forEach(id => { $(`${id}Value`).textContent = `${$(id).value}%`; });
-            $('weightTotal').textContent = `Tổng ${total}% · ${total ? 'API chuẩn hóa theo tổng trọng số. Chưa tối ưu thực nghiệm.' : 'Cần ít nhất một trọng số lớn hơn 0.'}`;
-            if ($('modelType').value === 'Hybrid') $('methodNote').textContent = 'Phương pháp kết hợp ngữ nghĩa, kỹ năng và kinh nghiệm theo trọng số bạn chọn. Trọng số chưa được xác thực bằng thực nghiệm.';
+            $('weightTotal').textContent = `Tổng ${total}%${total ? (total === 100 ? '' : ' · Tự động quy đổi về 100%.') : ' · Cần ít nhất một trọng số lớn hơn 0.'}`;
         }
         weightIds.forEach(id => $(id).addEventListener('input', updateWeights));
         function selectedJob(){return postedJobs.find(job=>job.id===Number($('postedJob').value))}
@@ -451,16 +450,13 @@
         $('nextCvStep').addEventListener('click', () => { if (validateJob()) showStep('cvStepTab'); });
         $('backToJobStep')?.addEventListener('click', () => showStep('jobStepTab'));
         if (recruiter) {
-            $('workspaceTitle').textContent = 'Đọc đúng hồ sơ. Hiểu rõ mức độ phù hợp.';
-            $('workspaceIntro').textContent = 'Chọn tin tuyển dụng để dùng JD đã lưu của công ty làm chuẩn. Xét nhóm CV và kiểm tra bằng chứng trước khi đánh giá.';
-            $('cvIntro').textContent = 'Tick chọn các CV đã nhận, nhập hồ sơ qua Excel hoặc tải PDF/DOCX. Tối đa 50 CV được chọn cho một JD.';
             $('cvFiles').multiple = true;
             $('dropzoneTitle').textContent = 'Chọn hoặc kéo thả các CV vào đây';
         }
         function updateRecruiterContext() {
             const job=selectedJob();$('postedJobPreview').hidden=!job;
-            $('recruiterContext').textContent=job?'Đang đối chiếu theo JD đã lưu: '+job.title:'Chọn tin tuyển dụng của công ty để lấy JD làm chuẩn.';
-            $('postedJobStatus').textContent=job?'JD, kỹ năng và kinh nghiệm được lấy từ tin đã lưu tại thời điểm tạo đợt. Bạn vẫn có thể đổi phương pháp và trọng số để thử nghiệm.':'Chưa chọn tin tuyển dụng.';
+            $('recruiterContext').textContent=job?'Đang đối chiếu theo JD đã lưu: '+job.title:'';
+            $('postedJobStatus').textContent='';
             if(job){$('postedJobTitle').textContent=job.title;$('postedJobDescription').textContent=job.description||'Chưa có mô tả.';$('postedJobRequirements').textContent=job.requirements||'Chưa có yêu cầu.';$('postedJobSkills').textContent='Kỹ năng: '+(job.skills||'Chưa khai báo');$('postedJobExperience').textContent='Kinh nghiệm: '+(job.experience||'Chưa khai báo')}
         }
         $('postedJob').addEventListener('change',()=>{
@@ -603,7 +599,7 @@
             updateSourceCount();
         }));
         const hints = {
-            Hybrid: 'Phương pháp kết hợp ngữ nghĩa, kỹ năng và kinh nghiệm theo trọng số bạn chọn. Đây là giả định, chưa tối ưu bằng thực nghiệm. Thiếu thành phần có trọng số sẽ chưa có điểm tổng.',
+            Hybrid: 'Thiếu dữ liệu ở tiêu chí có trọng số thì không thể tính điểm tổng.',
             'Sentence-BERT': 'Sentence-BERT đo tương đồng ngữ nghĩa giữa CV và JD. Phương pháp này không chấm riêng kỹ năng và kinh nghiệm.',
             'TF-IDF': 'TF-IDF đo tương đồng từ vựng trên bộ từ vựng phát triển đã cố định. Từ mới ngoài bộ từ vựng có thể chưa được biểu diễn.'
         };
@@ -660,7 +656,7 @@
 
     async function mountWorkspace(root) {
         try {
-            const response = await fetch('/partials/matching-workspace.html');
+            const response = await fetch('/partials/matching-workspace.html', { cache: 'no-cache' });
             if (!response.ok) throw new Error('Không tải được giao diện phân tích.');
             root.innerHTML = await response.text(); // Same-origin application template; user/API content uses textContent.
             initWorkspace(root);

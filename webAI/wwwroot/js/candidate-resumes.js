@@ -2,12 +2,12 @@
  const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const primaryId=rows=>rows.find(r=>r.isPrimary)?.id??rows[0]?.id;
  function previewMarkup(preview,id){
-  if(preview.kind==='pdf')return `<iframe class="resume-document" title="Nội dung CV PDF" src="/api/workspace/resumes/${Number(id)}?inline=true"></iframe><p>Nếu trình duyệt không hiển thị PDF, chọn Tải xuống để xem tệp gốc.</p>`;
-  return `<p>${esc(preview.note||'Nội dung CV')}</p><pre class="resume-text">${esc(preview.text)}</pre>`;
+  if(preview.kind==='pdf')return `<iframe class="resume-document" title="Nội dung CV PDF" src="/api/workspace/resumes/${Number(id)}?inline=true"></iframe>`;
+  return `<pre class="resume-text">${esc(preview.text)}</pre>`;
  }
  async function mount(root,{api,isCurrent,toast,refresh}){
   const rows=await api('workspace/resumes');if(!isCurrent())return;
-  root.innerHTML=`<section class="panel section-card"><div class="card-heading"><div><h2>CV của tôi</h2><p>Chọn một CV chính để tìm việc theo kỹ năng trong hồ sơ của bạn.</p></div><a class="button secondary small" href="/Candidate?tab=builder">Thêm CV</a></div>${rows.length?`<label for="resumeChoice">CV đã lưu (${rows.length})</label><select id="resumeChoice">${rows.map(r=>`<option value="${r.id}" ${r.id===primaryId(rows)?'selected':''}>${esc(r.name)}${r.isPrimary?' — CV chính':''}</option>`).join('')}</select><div id="resumeActions" class="resume-actions"></div><div id="resumeDocument" aria-live="polite"></div>`:'<p>Chưa có CV. Vào Tạo CV mới để tải PDF, Word (.docx) hoặc nhập thông tin.</p>'}</section>`;
+  root.innerHTML=`<section class="panel section-card"><div class="card-heading"><div><h2>CV của tôi</h2></div><a class="button secondary small" href="/Candidate?tab=builder">Thêm CV</a></div>${rows.length?`<label for="resumeChoice">CV đã lưu (${rows.length})</label><select id="resumeChoice">${rows.map(r=>`<option value="${r.id}" ${r.id===primaryId(rows)?'selected':''}>${esc(r.name)}${r.isPrimary?' — CV chính':''}</option>`).join('')}</select><div id="resumeActions" class="resume-actions"></div><div id="resumeDocument" aria-live="polite"></div>`:'<p>Chưa có CV.</p>'}</section>`;
   if(!rows.length)return;
   let version=0;
   async function show(){
@@ -24,10 +24,9 @@
   root.querySelector('#resumeChoice').onchange=show;await show();
  }
  function enhanceBuilder(root,{api,toast,isCurrent}){
-  root.insertAdjacentHTML('afterbegin',`<section class="panel section-card"><h2>Tải CV có sẵn</h2><p>Chọn một hoặc nhiều tệp PDF, Word (.docx), tối đa 10 MiB mỗi tệp, 20 tệp mỗi lần. Với Word .doc, hãy lưu thành .docx trước.</p><form id="resumeUploadForm"><div class="field"><label for="resumeUploadFiles">Tệp CV</label><input id="resumeUploadFiles" type="file" accept=".pdf,.docx" multiple required></div><button type="submit" class="button mt">Tải và lưu CV</button></form><ul id="resumeUploadStatus" aria-live="polite"></ul><a href="/Candidate?tab=resumes">Xem CV đã lưu và chọn CV chính</a></section>`);
+  root.insertAdjacentHTML('afterbegin',`<section class="panel section-card"><h2>Tải CV có sẵn</h2><form id="resumeUploadForm"><div class="field"><label for="resumeUploadFiles">Tệp CV</label><input id="resumeUploadFiles" type="file" accept=".pdf,.docx" multiple required></div><button type="submit" class="button mt">Tải và lưu CV</button></form><ul id="resumeUploadStatus" aria-live="polite"></ul><a href="/Candidate?tab=resumes">CV đã lưu</a></section>`);
   const form=root.querySelector('#cvBuilder');
   form.closest('section').querySelector('h2').textContent='Nhập thông tin để tạo CV';
-  form.closest('section').querySelector('.card-heading p').textContent='Xem trước, lưu CV vào tài khoản dưới dạng Word hoặc in thành PDF.';
   form.querySelectorAll('textarea').forEach(t=>t.maxLength=({cvSummary:2000,cvExperience:6000,cvEducation:3000,cvSkills:2000})[t.id]);
   form.querySelector('#cvName').maxLength=150;
   form.querySelector('.form-actions').insertAdjacentHTML('beforeend','<button type="button" class="button secondary" id="saveBuiltResume">Lưu CV vào tài khoản</button>');
