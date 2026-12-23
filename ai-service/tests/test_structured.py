@@ -48,8 +48,28 @@ class StructuredTests(unittest.TestCase):
         self.assertEqual(result['score'], 100)
         alias = match_skills(self.extractor, segments('REST API'), ['REST API'], [])
         self.assertEqual(alias['requirements'][0]['status'], 'needs_review')
-        unknown = match_skills(self.extractor, segments('Thiết kế cơ sở dữ liệu'), ['Thiết kế cơ sở dữ liệu'], [])
+        unknown = match_skills(self.extractor, segments('UnknownTool'), ['UnknownTool'], [])
         self.assertEqual(unknown['requirements'][0]['status'], 'needs_review')
+
+    def test_vietnamese_total_sentence_and_scope(self):
+        text = 'Hồ sơ\nTổng kinh nghiệm: 2,5 năm. Giai đoạn 2021–2023: làm dự án.'
+        result = extract_experience(segments(text))
+        self.assertEqual(result['scopes']['total']['years'], 2.5)
+        e = result['evidence'][0]
+        self.assertEqual(text[e['start']:e['end']], 'Tổng kinh nghiệm: 2,5 năm.')
+        self.assertEqual(extract_experience(segments('Số năm kinh nghiệm: 18 tháng. Đã làm việc.'))
+                         ['scopes']['total']['years'], 1.5)
+        for line in ['Tổng kinh nghiệm: 2 năm với Python. Làm dự án.',
+                     'Tổng kinh nghiệm: 2 năm. Tổng kinh nghiệm: 3 năm.',
+                     'Chưa có 2 năm. Học thêm.', 'Tổng kinh nghiệm: 2-3 năm. Phát triển API.']:
+            self.assertIsNone(extract_experience(segments(line))['scopes']['total']['years'])
+
+    def test_vietnamese_skill_coverage(self):
+        skills = ['Figma', 'wireframe', 'Google Ads', 'Excel', 'Thiết kế cơ sở dữ liệu', 'HTML', 'CSS']
+        self.assertEqual(match_skills(self.extractor, segments(', '.join(skills)), skills, [])['score'], 100)
+        for text, skill in [('Chưa dùng Figma', 'Figma'), ('SQL Server', 'SQL'),
+                            ('MySQL', 'SQL'), ('Đang học Power BI', 'Power BI')]:
+            self.assertEqual(match_skills(self.extractor, segments(text), [skill], [])['score'], 0)
 
     def test_negation_and_conflict_not_positive(self):
         for texts in [('Chưa biết Docker',), ('Docker', 'Chưa biết Docker')]:

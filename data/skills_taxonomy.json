@@ -1,7 +1,7 @@
 {
-  "version": "1.0",
-  "total_categories": 7,
-  "last_updated": "2026-09-30",
+  "version": "1.1",
+  "total_categories": 10,
+  "last_updated": "2026-12-23",
   "taxonomy": {
     "Programming_Languages": [
       {
@@ -342,7 +342,193 @@
         "id": "SKILL_ARCH_006",
         "name": "Unit Testing",
         "normalized": "unit_testing",
-        "aliases": ["unit test", "unit testing", "tdd", "xunit", "nunit", "junit", "pytest", "jest"]
+        "aliases": ["unit test", "unit testing", "tdd", "xunit", "nunit", "junit", "pytest", "jest", "kiểm thử đơn vị"]
+      }
+    ],
+    "Web_and_Data": [
+      {
+        "id": "SKILL_WD_001",
+        "name": "HTML",
+        "normalized": "html",
+        "aliases": ["HTML5"]
+      },
+      {
+        "id": "SKILL_WD_002",
+        "name": "CSS",
+        "normalized": "css",
+        "aliases": ["CSS3"]
+      },
+      {
+        "id": "SKILL_WD_003",
+        "name": "SQL",
+        "normalized": "sql",
+        "aliases": []
+      },
+      {
+        "id": "SKILL_WD_004",
+        "name": "Thiết kế cơ sở dữ liệu",
+        "normalized": "database_design",
+        "aliases": ["database design"]
+      },
+      {
+        "id": "SKILL_WD_005",
+        "name": "Excel",
+        "normalized": "excel",
+        "aliases": ["Microsoft Excel"]
+      },
+      {
+        "id": "SKILL_WD_006",
+        "name": "Power BI",
+        "normalized": "power_bi",
+        "aliases": ["PowerBI"]
+      },
+      {
+        "id": "SKILL_WD_007",
+        "name": "Làm sạch dữ liệu",
+        "normalized": "data_cleaning",
+        "aliases": ["data cleaning"]
+      },
+      {
+        "id": "SKILL_WD_008",
+        "name": "Thống kê mô tả",
+        "normalized": "descriptive_statistics",
+        "aliases": []
+      },
+      {
+        "id": "SKILL_WD_009",
+        "name": "Trực quan hóa dữ liệu",
+        "normalized": "data_visualization",
+        "aliases": ["data visualization"]
+      },
+      {
+        "id": "SKILL_WD_010",
+        "name": "Phân quyền theo vai trò",
+        "normalized": "rbac",
+        "aliases": ["role-based access control"]
+      },
+      {
+        "id": "SKILL_WD_011",
+        "name": "Kiểm tra dữ liệu",
+        "normalized": "data_validation",
+        "aliases": ["data validation"]
+      }
+    ],
+    "Sales_and_Marketing": [
+      {
+        "id": "SKILL_SM_001",
+        "name": "B2B",
+        "normalized": "b2b",
+        "aliases": ["business-to-business"]
+      },
+      {
+        "id": "SKILL_SM_002",
+        "name": "CRM",
+        "normalized": "crm",
+        "aliases": []
+      },
+      {
+        "id": "SKILL_SM_003",
+        "name": "Đàm phán",
+        "normalized": "negotiation",
+        "aliases": []
+      },
+      {
+        "id": "SKILL_SM_004",
+        "name": "Thuyết trình",
+        "normalized": "presentation_skills",
+        "aliases": []
+      },
+      {
+        "id": "SKILL_SM_005",
+        "name": "Chăm sóc khách hàng",
+        "normalized": "customer_care",
+        "aliases": []
+      },
+      {
+        "id": "SKILL_SM_006",
+        "name": "SEO",
+        "normalized": "seo",
+        "aliases": ["tối ưu tìm kiếm"]
+      },
+      {
+        "id": "SKILL_SM_007",
+        "name": "Content marketing",
+        "normalized": "content_marketing",
+        "aliases": []
+      },
+      {
+        "id": "SKILL_SM_008",
+        "name": "Google Ads",
+        "normalized": "google_ads",
+        "aliases": []
+      },
+      {
+        "id": "SKILL_SM_009",
+        "name": "Google Analytics",
+        "normalized": "google_analytics",
+        "aliases": ["GA4"]
+      },
+      {
+        "id": "SKILL_SM_010",
+        "name": "Theo dõi chuyển đổi",
+        "normalized": "conversion_tracking",
+        "aliases": []
+      },
+      {
+        "id": "SKILL_SM_011",
+        "name": "Viết nội dung",
+        "normalized": "content_writing",
+        "aliases": []
+      },
+      {
+        "id": "SKILL_SM_012",
+        "name": "Nghiên cứu từ khóa",
+        "normalized": "keyword_research",
+        "aliases": []
+      }
+    ],
+    "Product_Design": [
+      {
+        "id": "SKILL_UX_001",
+        "name": "UI/UX",
+        "normalized": "ui_ux",
+        "aliases": ["UX/UI"]
+      },
+      {
+        "id": "SKILL_UX_002",
+        "name": "Figma",
+        "normalized": "figma",
+        "aliases": []
+      },
+      {
+        "id": "SKILL_UX_003",
+        "name": "UX Research",
+        "normalized": "ux_research",
+        "aliases": ["nghiên cứu người dùng"]
+      },
+      {
+        "id": "SKILL_UX_004",
+        "name": "Wireframe",
+        "normalized": "wireframe",
+        "aliases": ["wireframes"]
+      },
+      {
+        "id": "SKILL_UX_005",
+        "name": "Prototype",
+        "normalized": "prototype",
+        "aliases": ["prototyping"]
+      },
+      {
+        "id": "SKILL_UX_006",
+        "name": "Design system",
+        "normalized": "design_system",
+        "aliases": []
+      },
+      {
+        "id": "SKILL_UX_007",
+        "name": "Kiểm thử khả dụng",
+        "normalized": "usability_testing",
+        "aliases": []
       }
     ],
     "Soft_Skills": [
@@ -350,7 +536,7 @@
         "id": "SKILL_SOFT_001",
         "name": "Teamwork",
         "normalized": "teamwork",
-        "aliases": ["teamwork", "team collaboration", "collaboration", "làm việc nhóm"]
+        "aliases": ["teamwork", "team collaboration", "collaboration", "làm việc nhóm", "phối hợp nhóm"]
       },
       {
         "id": "SKILL_SOFT_002",

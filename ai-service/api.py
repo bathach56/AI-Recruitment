@@ -60,12 +60,19 @@ class MatchRequest(BaseModel):
         return self
 
 
+def sbert_model_path():
+    configured = os.environ.get('RECRUITMENT_SBERT_MODEL')
+    if configured:
+        return Path(configured)
+    tuned = LAB / '.cache/sbert-resume-fit-v2'
+    return tuned if tuned.exists() else LAB / '.cache/sbert'
+
+
 class Engine:
     def __init__(self):
         self.lock = threading.Lock()
         self.skills = SkillEvidence(LAB.parent / 'data/skills_taxonomy.json')
-        model_dir = os.environ.get('RECRUITMENT_SBERT_MODEL')
-        self.sbert = SbertBaseline(Path(model_dir) if model_dir else LAB / '.cache/sbert')
+        self.sbert = SbertBaseline(sbert_model_path())
         corpus = sorted((LAB.parent / 'data/development_v1/cvs').glob('*.txt')) + sorted(
             (LAB.parent / 'data/development_v1/jds').glob('*.txt'))
         dataset = LAB.parent / 'data/development_v1'

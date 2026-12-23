@@ -21,6 +21,12 @@
 
 1. [Thử gán nhãn 20 cặp tiếng Việt](THU_GAN_NHAN_20_CAP.md).
 2. [Quy trình dữ liệu song ngữ, huấn luyện và đánh giá](../research/bilingual/README.md).
+3. [Huấn luyện SBERT trên dữ liệu Hugging Face, dừng sớm và đọc biểu đồ](../research/TRAINING_SBERT.md).
+4. [Nhật ký Cross-Encoder và so sánh với SBERT trên cùng 216 cặp kiểm thử](../research/NHAT_KY_CROSS_ENCODER.md).
+5. [Điểm phù hợp của SBERT và Hybrid trên 38 cặp CV–JD tiếng Việt](../research/NHAT_KY_SBERT_HYBRID_VI.md).
+6. [Thử nghiệm ba phương pháp với nhãn AI và quy trình đánh giá độc lập](../research/NHAT_KY_BA_PHUONG_PHAP_VI.md).
+7. [So sánh ngưỡng Hybrid 86 và 71 trên dữ liệu tiếng Việt giả lập](../research/NHAT_KY_NGUONG_HYBRID.md).
+8. [Kiểm thử tích hợp ngưỡng 71 trên web và trong Excel](../research/KIEM_THU_HYBRID_WEB_71.md).
 
 Nhãn thử và điểm CV–JD không chứng minh độ chính xác mô hình. Các kết quả kiểm tra được ghi theo ngày; không coi là kết quả vừa chạy ở thời điểm đọc.
 

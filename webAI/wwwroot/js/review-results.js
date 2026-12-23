@@ -7,7 +7,12 @@
  const labels={Queued:'Chưa xét',Running:'Đang xét',Complete:'Có điểm tổng',Incomplete:'Thiếu dữ liệu',Error:'Lỗi'};
  const sources={Application:'Ứng tuyển',ExcelOrText:'Excel / văn bản',Upload:'Tệp tải lên'};
  function node(tag,text='',className=''){const n=document.createElement(tag);n.textContent=text;n.className=className;return n}
- function score(v){return typeof v==='number'?v.toFixed(1)+'%':'—'}
+ function score(v,assessment){
+  if(typeof v!=='number')return '—';
+  // A score just below the cutoff must not look like an exact pass after rounding.
+  if(assessment?.meetsThreshold===false&&Number(v.toFixed(1))===assessment.threshold)return '< '+assessment.threshold+'%';
+  return v.toFixed(1)+'%';
+ }
  const yearFormat=new Intl.NumberFormat('vi-VN',{maximumFractionDigits:2});
  function experiencePending(item){return item.experienceScoreSource==='Provisional'||(item.experienceScoreSource==='AI'&&item.canReviewExperience)}
  function resultState(item){return experiencePending(item)&&item.score!=null?'Điểm tạm · Chờ HR':labels[item.state]||item.state}
@@ -207,15 +212,15 @@
   const provisional=item.experienceScoreSource==='Provisional'||(!manual&&!automatic&&item.canReviewExperience&&(conflicting||experience?.status==='unknown'));
   const experienceLabel=manual?'Kinh nghiệm - HR chấm':automatic?'Kinh nghiệm - AI chấm':'Kinh nghiệm';
   const scores=node('div','','review-evidence-scores');
-  const totalNote=provisional&&item.score==null?'Chưa xác định được điểm tổng. Chờ HR cập nhật.':'';
+  const totalNote=provisional&&item.score==null?'Chưa xác định được điểm tổng. Chờ HR cập nhật.':item.hybridAssessment?.label;
   const experienceNote=provisional?'Điểm tạm · Chờ HR cập nhật':automatic&&item.canReviewExperience?'Điểm tạm · Chờ HR xác nhận':'';
   [
-   ['Điểm tổng',item.score,totalNote],
+   ['Điểm tổng',item.score,totalNote,item.hybridAssessment],
    ['Ngữ nghĩa / từ vựng',item.semanticScore],
    ['Kỹ năng',item.skillScore],
    [experienceLabel,provisional?0:item.experienceScore,experienceNote]
-  ].forEach(([label,value,note])=>{
-   const cell=node('div');cell.append(node('small',label),node('strong',score(value)));
+  ].forEach(([label,value,note,assessment])=>{
+   const cell=node('div');cell.append(node('small',label),node('strong',score(value,assessment)));
    if(note)cell.append(node('small',note));
    scores.append(cell);
   });
@@ -264,7 +269,9 @@
   $('reviewRows').replaceChildren();$('reviewEmpty').hidden=batch.items.length>0;
   for(const item of batch.items){const row=node('tr'),name=node('td');name.append(node('strong',item.source==='Upload'?'Chưa cung cấp tên người gửi':item.name||'Chưa cung cấp tên'),node('small',item.email||'Email: chưa cung cấp'));if(item.fileName)name.append(node('small','Tệp: '+item.fileName));
    const scoreSource=({Recruiter:' · HR',AI:' · AI',Provisional:' · Tạm'})[item.experienceScoreSource]||'';
-   row.append(name,node('td',sources[item.source]||item.source),node('td',new Date(batch.createdAt).toLocaleString('vi-VN')),node('td',resultState(item)),...['score','semanticScore','skillScore','experienceScore'].map(key=>node('td',score(item[key])+(key==='experienceScore'?scoreSource:''),'batch-score')));
+   const total=node('td',score(item.score,item.hybridAssessment),'batch-score');
+   if(item.hybridAssessment)total.append(node('small',item.hybridAssessment.label));
+   row.append(name,node('td',sources[item.source]||item.source),node('td',new Date(batch.createdAt).toLocaleString('vi-VN')),node('td',resultState(item)),total,...['semanticScore','skillScore','experienceScore'].map(key=>node('td',score(item[key])+(key==='experienceScore'?scoreSource:''),'batch-score')));
    const action=node('td'),actions=node('div','','review-row-actions'),cv=node('button','Xem CV','button secondary small'),button=node('button','Xem đánh giá AI','button secondary small');cv.type=button.type='button';cv.onclick=()=>previewCv(item,id);button.onclick=()=>evidence(item,id);actions.append(cv,button);action.append(actions);row.append(action);$('reviewRows').append(row)}
   window.RecruitPagination?.refresh();
  }

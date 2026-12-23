@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Authorization;
+using System.Text.Json;
 ﻿using Microsoft.AspNetCore.Mvc;
 using webAI.Models;
 using webAI.Services;
@@ -42,7 +43,19 @@ public class MatchingController : ControllerBase
     }
     private async Task<IActionResult> Execute(Func<Task<object>> action, CancellationToken ct)
     {
-        try { return Ok(await action()); }
+        try
+        {
+            var result = await action();
+            // Text and file matching return a DTO and a JsonElement respectively.
+            var response = JsonSerializer.SerializeToNode(result, JsonSerializerOptions.Web)!.AsObject();
+            if (response["model_used"]?.GetValue<string>() == "Hybrid" &&
+                response["status"]?.GetValue<string>() == "computed")
+            {
+                var assessment = HybridAssessment.Evaluate("Hybrid", response["overall_score"]?.GetValue<double>());
+                response["hybrid_assessment"] = JsonSerializer.SerializeToNode(assessment, JsonSerializerOptions.Web);
+            }
+            return Ok(response);
+        }
         catch (HttpRequestException ex)
         {
             _logger.LogWarning(ex, "AI service request failed");

@@ -2,6 +2,17 @@
 
 namespace webAI.Models;
 
+// A reference for reviewers, independent of the saved score and hiring status.
+public sealed record HybridAssessment(bool MeetsThreshold)
+{
+    public const int Cutoff = 71;
+    public int Threshold => Cutoff;
+    public string Label => MeetsThreshold ? $"Đạt ngưỡng {Cutoff}" : $"Dưới ngưỡng {Cutoff}";
+
+    public static HybridAssessment? Evaluate(string? model, double? score) =>
+        model == "Hybrid" && score is >= 0 and <= 100 ? new(score.Value >= Cutoff) : null;
+}
+
 public class MatchWeights
 {
     [JsonPropertyName("semantic_weight")]

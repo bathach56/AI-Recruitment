@@ -25,10 +25,7 @@ public class CvReviewService(RecruitmentDbContext db, PrivateDocumentStore files
         var job=await db.Jobs.AsNoTracking().SingleOrDefaultAsync(j=>j.Id==request.JobId&&j.CompanyId==companyId)
             ??throw new ArgumentException("Chọn tin tuyển dụng thuộc công ty của bạn.");
         // The stored job is authoritative. Only method/weights come from the client.
-        config.JobId=job.Id;config.JobTitle=job.Title;
-        config.JobDescription=string.Join("\n\n",new[]{job.Description,string.IsNullOrWhiteSpace(job.Requirements)?"":"Yêu cầu ứng viên:\n"+job.Requirements,string.IsNullOrWhiteSpace(job.Experience)?"":"Kinh nghiệm: "+job.Experience}.Where(s=>!string.IsNullOrWhiteSpace(s)));
-        config.RequiredSkills=job.Skills.Split([',',';','\n'],StringSplitOptions.TrimEntries|StringSplitOptions.RemoveEmptyEntries).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-        config.NiceToHaveSkills=[];config.JobExperienceYearsRequired=MinimumYears(job.Experience);
+        ApplyPostedJob(config, job);
         if(string.IsNullOrWhiteSpace(config.JobDescription)||config.JobDescription.Length>100000||config.JobTitle==null||config.JobTitle.Length>500||config.ModelType is not ("Hybrid" or "TF-IDF" or "Sentence-BERT")||config.RequiredSkills==null||config.NiceToHaveSkills==null||config.RequiredSkills.Count>100||config.NiceToHaveSkills.Count>100||config.RequiredSkills.Concat(config.NiceToHaveSkills).Any(s=>string.IsNullOrWhiteSpace(s)||s.Length>200)||config.JobExperienceYearsRequired is <0 or >100)throw new ArgumentException("JD, phương pháp hoặc yêu cầu kỹ năng không hợp lệ.");
         var w=config.Weights??throw new ArgumentException("Thiếu trọng số.");
         var weights=new[]{w.SemanticWeight,w.SkillWeight,w.ExperienceWeight};
@@ -58,6 +55,36 @@ public class CvReviewService(RecruitmentDbContext db, PrivateDocumentStore files
             }
             db.CvReviewBatches.Add(batch);db.CvReviewItems.AddRange(items);await db.SaveChangesAsync();return batch;
         } catch {foreach(var key in createdKeys)await files.RemoveAsync(key);throw;}
+    }
+
+    // JD v1. Read only an explicit metadata line, never infer preferences from free prose.
+    private static void ApplyPostedJob(AiMatchingRequest config, JobPosting job)
+    {
+        const string prefix = "Kỹ năng ưu tiên:";
+        static IEnumerable<string> Skills(string text) =>
+            text.Split([',', ';', '\n'], StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+        var prose = new List<string>();
+        var preferred = new List<string>();
+        foreach (var line in job.Requirements.ReplaceLineEndings("\n").Split('\n'))
+        {
+            var clean = line.Trim();
+            if (clean.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+                preferred.AddRange(Skills(clean[prefix.Length..]));
+            else
+                prose.Add(line);
+        }
+        var requirements = string.Join("\n", prose).Trim();
+        var experience = job.Experience.Trim();
+        config.JobId = job.Id;
+        config.JobTitle = job.Title.Trim();
+        config.JobDescription = string.Join("\n\n", new[] {
+            job.Description.ReplaceLineEndings("\n").Trim(),
+            requirements.Length == 0 ? "" : "Yêu cầu ứng viên:\n" + requirements,
+            experience.Length == 0 ? "" : "Kinh nghiệm: " + experience
+        }.Where(s => s.Length > 0));
+        config.RequiredSkills = Skills(job.Skills).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        config.NiceToHaveSkills = preferred.Except(config.RequiredSkills, StringComparer.OrdinalIgnoreCase).ToList();
+        config.JobExperienceYearsRequired = MinimumYears(experience);
     }
 
     public static double? MinimumYears(string experience)

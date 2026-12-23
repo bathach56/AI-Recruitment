@@ -1,0 +1,61 @@
+{
+  "model_id": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+  "revision": "e8f8c211226b894fcb81acc59f3b34ba3efd5f42",
+  "experiment": "resume-fit-v2",
+  "synthetic_smoke": false,
+  "seed": 42,
+  "max_epochs": 10,
+  "patience": 2,
+  "batch_size": 8,
+  "device": "cuda",
+  "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+  "bf16": true,
+  "learning_rate": 1e-05,
+  "optimizer": "AdamW",
+  "target_cosines": [
+    0,
+    0.5,
+    1
+  ],
+  "selection": "highest validation macro F1, first epoch wins ties",
+  "preprocessing": "text-features-v1",
+  "split_label_counts": {
+    "train": {
+      "0": 1941,
+      "1": 1010,
+      "2": 979
+    },
+    "validation": {
+      "0": 71,
+      "1": 34,
+      "2": 32
+    },
+    "test": {
+      "0": 101,
+      "1": 62,
+      "2": 53
+    }
+  },
+  "discarded_pairs": {
+    "cross_split": 3704,
+    "conflicting_labels": 6
+  },
+  "dataset_sha256": {
+    "train.csv": "b86fa488a21258015de1750633a9ac410f701ff96bf533f68978dbe3adec6d40",
+    "test.csv": "f3c48f4cc3559bf192ebb9c241a30c601b5b8b3eee6f1656dd4d26dfd4b0887a"
+  },
+  "versions": {
+    "torch": "2.14.1+cu130",
+    "sentence-transformers": "6.1.0",
+    "scikit-learn": "1.9.1"
+  },
+  "class_weight": "inverse square root of training frequency, mean normalized",
+  "hard_negative": "from epoch 2, top 20% of train No Fit by prior cosine x 1.5",
+  "calibration": "candidate: all validation cuts; baseline: original grid",
+  "epochs": 3,
+  "validation_f1_macro": 0.5156695156695157,
+  "thresholds": [
+    0.31478917598724365,
+    0.4655296802520752
+  ]
+}

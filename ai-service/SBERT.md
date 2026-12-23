@@ -4,7 +4,7 @@
 
 Model được chọn để thử: `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2`. [Model card chính thức](https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2) liệt kê tiếng Việt, embedding 384 chiều và giới hạn cấu hình 128 tokens. Đây là lựa chọn ban đầu phù hợp dữ liệu đa ngôn ngữ, chưa phải kết luận model tốt nhất cho tuyển dụng.
 
-Không train hoặc fine-tune. Model được tải một lần từ Hugging Face, ghim revision vào `.cache/sbert/provenance.json`, sau đó load local với `local_files_only=True`, `trust_remote_code=False`, chạy CPU. Script không gửi CV/JD lên dịch vụ ngoài.
+Bản gốc được tải từ Hugging Face và ghim phiên bản trong `.cache/sbert/provenance.json`. Nhánh V1.4 cung cấp thêm bản tinh chỉnh qua Git LFS trong `.cache/sbert-resume-fit-v2`. Dịch vụ nạp mô hình cục bộ với `local_files_only=True`, `trust_remote_code=False` và chạy trên CPU.
 
 ## Văn bản dài và điểm số
 
@@ -62,8 +62,8 @@ Dependencies chính ở requirements.txt; toàn bộ phiên bản môi trường
 
 Pandas/Matplotlib phục vụ nghiên cứu; FastAPI/Uvicorn/python-multipart được cài sẵn theo yêu cầu người dùng, chưa có nghĩa AI service chính đã tích hợp xong.
 
-Chưa có Precision/Recall/F1 vì nhãn/tập test độc lập chưa được khóa. Dữ liệu demo vẫn là fixture phát triển giả lập.
+Các kiểm tra ban đầu ở trên dùng dữ liệu demo giả lập. Xem [kết quả phân loại ba nhãn trên 216 cặp CV–JD tiếng Anh](../research/NHAT_KY_CROSS_ENCODER.md) để đối chiếu với SBERT đã tinh chỉnh. Những chỉ số đó chỉ áp dụng cho tập kiểm thử của thí nghiệm.
 
-### Optional model override
+### Chọn phiên bản SBERT cho API
 
-Set the Python API process environment variable `RECRUITMENT_SBERT_MODEL` to a local Sentence-Transformer model directory to evaluate or serve a trained model. With the variable unset, the API uses its existing `.cache/sbert` location. Restart the Python service after changing the model path.
+API ưu tiên biến `RECRUITMENT_SBERT_MODEL`, sau đó đến thư mục `.cache/sbert-resume-fit-v2` nếu có, cuối cùng là `.cache/sbert`. Sentence-BERT và phần ngữ nghĩa của Hybrid cùng dùng phiên bản này. Xem [hướng dẫn chạy local](../docs/CHAY_LOCAL.md) để đổi mô hình và khởi động lại AI Service.

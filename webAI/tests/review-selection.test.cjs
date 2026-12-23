@@ -12,6 +12,25 @@ function setup({search='',respond}={}){
  vm.createContext(context);vm.runInContext(fs.readFileSync(path.join(__dirname,'../wwwroot/js/review-results.js'),'utf8'),context);
  return {get,requests,location,select:()=>get('reviewHistory').children[0].children[0]};
 }
+test('Hybrid labels use the server assessment in the results table and evidence dialog',async()=>{
+ const data=batch();data.model='Hybrid';
+ const base=data.items[0];
+ data.items=[
+  {...base,score:70.999,hybridAssessment:{threshold:71,meetsThreshold:false,label:'Dưới ngưỡng 71'}},
+  {...base,id:8,score:71,hybridAssessment:{threshold:71,meetsThreshold:true,label:'Đạt ngưỡng 71'}},
+  {...base,id:9,score:null,state:'Incomplete',hybridAssessment:null}
+ ];
+ const s=setup({search:'?batch=a',respond:url=>url.includes('/a?')?data:undefined});
+ await tick();
+ const rows=s.get('reviewRows').children;
+ assert.equal(rows.length,3);
+ assert.equal(rows[0].children[4].textContent,'< 71%');
+ assert.equal(rows[0].children[4].children[0].textContent,'Dưới ngưỡng 71');
+ assert.equal(rows[1].children[4].children[0].textContent,'Đạt ngưỡng 71');
+ assert.equal(rows[2].children[4].children.length,0);
+ rows[1].children.at(-1).children[0].children[1].onclick();
+ assert.ok(childrenOf(s.get('dialogContent')).some(el=>el.textContent==='Đạt ngưỡng 71'));
+});
 test('no automatic first selection; clearing selection hides results and keeps CV/AI actions separate',async()=>{
  const s=setup();await tick();assert.equal(s.get('reviewDetail').hidden,true);assert.deepEqual(s.requests,['/api/recruiter/reviews']);
  const select=s.select();assert.equal(select.value,'');select.value='a';await select.onchange();assert.equal(s.get('reviewDetail').hidden,false);

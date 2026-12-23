@@ -2,11 +2,26 @@ import json
 import sys
 import unittest
 from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
 from fastapi.testclient import TestClient
 
 LAB = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(LAB))
-from api import create_app
+from api import create_app, sbert_model_path
+
+
+class ModelPathTests(unittest.TestCase):
+    def test_sbert_path_priority(self):
+        with TemporaryDirectory() as tmp, patch('api.LAB', Path(tmp)), patch.dict(
+                'os.environ', RECRUITMENT_SBERT_MODEL=''):
+            cache = Path(tmp) / '.cache'
+            self.assertEqual(sbert_model_path(), cache / 'sbert')
+            tuned = cache / 'sbert-resume-fit-v2'
+            tuned.mkdir(parents=True)
+            self.assertEqual(sbert_model_path(), tuned)
+            with patch.dict('os.environ', RECRUITMENT_SBERT_MODEL=str(cache / 'sbert')):
+                self.assertEqual(sbert_model_path(), cache / 'sbert')
 
 
 class ApiTests(unittest.TestCase):

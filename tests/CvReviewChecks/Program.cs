@@ -14,6 +14,14 @@ using webAI.Services;
 using webAI.Controllers;
 
 void Check(bool value,string message){if(!value)throw new Exception(message);}
+foreach (var (score, expected) in new (double?, bool?)[] {
+    (0,false), (70.999,false), (71,true), (71.001,true), (100,true),
+    (null,null), (-1,null), (101,null), (double.NaN,null), (double.PositiveInfinity,null)
+})
+    Check(HybridAssessment.Evaluate("Hybrid",score)?.MeetsThreshold==expected, $"Unexpected Hybrid assessment for {score}");
+foreach (var model in new[]{"TF-IDF","Sentence-BERT"})
+    Check(HybridAssessment.Evaluate(model,90)==null, $"Threshold applied to {model}");
+Console.WriteLine("PASS: Hybrid 71 cutoff, raw scores, missing and invalid values, other models.");
 using(var client=new HttpClient(new MultipartFilenameHandler())) {
     var ai=new AiMatchingService(client,NullLogger<AiMatchingService>.Instance,new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build());
     using var stream=new MemoryStream([1,2,3]);
@@ -69,7 +77,12 @@ try {
     db.ChangeTracker.Clear();var reloaded=await db.CvReviewItems.Where(i=>i.BatchId==batch.Id).ToListAsync();Check(reloaded.All(i=>i.State=="Complete"),"Results not re-readable");Check(reloaded.Single(i=>i.Source=="ExcelOrText").CvText==content,"Stored CV text truncated");
     var anotherJob=new JobPosting{CompanyId=company,Title="TRANSACTION TEST JD",Description=new string('j',2000),Requirements="Stored requirement",Skills="C#, SQL Server",Experience="2–4 năm",Status="Draft",Deadline=DateTimeOffset.UtcNow.AddDays(1)};db.Jobs.Add(anotherJob);await db.SaveChangesAsync();
     try{await service.CreateAsync(company,new ReviewCreateRequest{JobId=anotherJob.Id,ApplicationIds=applicationIds},new FormFileCollection());throw new Exception("Applications from a different job accepted");}catch(ArgumentException){}
-    var textOnly=await service.CreateAsync(company,new ReviewCreateRequest{JobId=anotherJob.Id,ExternalRows=[new ExternalCvRow{Name="Text only fixture",CvText=content}]},new FormFileCollection());
+    anotherJob.Requirements="Stored requirement\r\nƯu tiên biết Git.\r\n  Kỹ năng ưu tiên: Docker, docker; C#\r\nKỹ năng ưu tiên: Redis";
+    await db.SaveChangesAsync();
+    var textOnly=await service.CreateAsync(company,new ReviewCreateRequest{JobId=anotherJob.Id,Configuration=new AiMatchingRequest{NiceToHaveSkills=["FORGED"]},ExternalRows=[new ExternalCvRow{Name="Text only fixture",CvText=content}]},new FormFileCollection());
+    var jdV1=JsonSerializer.Deserialize<AiMatchingRequest>(textOnly.ConfigurationJson,CvReviewService.Json)!;
+    Check(jdV1.NiceToHaveSkills.SequenceEqual(new[]{"Docker","Redis"})&&jdV1.RequiredSkills.SequenceEqual(new[]{"C#","SQL Server"}),"Preferred skills were duplicated, inferred or lost");
+    Check(jdV1.JobDescription==anotherJob.Description+"\n\nYêu cầu ứng viên:\nStored requirement\nƯu tiên biết Git.\n\nKinh nghiệm: 2–4 năm","JD text normalization failed");
     Check(await db.CvReviewItems.CountAsync(i=>i.BatchId==textOnly.Id)==1,"External-only selection failed");
     Check((await db.CvReviewBatches.AsNoTracking().SingleAsync(b=>b.Id==textOnly.Id)).ConfigurationJson.Length>2000,"Long stored JD truncated");
     anotherJob.Description="Job changed after the review started";await db.SaveChangesAsync();Check((await db.CvReviewBatches.AsNoTracking().SingleAsync(b=>b.Id==textOnly.Id)).ConfigurationJson.Contains(new string('j',2000)),"Saved JD changed retroactively");
@@ -85,6 +98,30 @@ try {
     var searchResult=(OkObjectResult)await controller.List(q:"TRANSACTION TEST JD");var searchJson=JsonSerializer.SerializeToElement(searchResult.Value,CvReviewService.Json);Check(searchJson.EnumerateArray().All(b=>b.GetProperty("title").GetString()!.Contains("TRANSACTION TEST JD")),"Batch title filter ignored");
     Check(await controller.List(from:DateTimeOffset.UtcNow.AddDays(1),to:DateTimeOffset.UtcNow) is BadRequestObjectResult,"Invalid batch date range accepted");
     Check(json.GetProperty("items")[0].GetProperty("score").GetDouble()==82,"Descending score order incorrect");
+    Check(json.GetProperty("items")[0].GetProperty("hybridAssessment").ValueKind==JsonValueKind.Null,"TF-IDF marked as Hybrid");
+    var thresholdBatch = new CvReviewBatch{CompanyId=company,Title="Threshold check",Model="Hybrid",
+        ConfigurationJson=JsonSerializer.Serialize(new AiMatchingRequest(),CvReviewService.Json)};
+    db.CvReviewBatches.Add(thresholdBatch);
+    await db.SaveChangesAsync();
+    var thresholdItem = new CvReviewItem{BatchId=thresholdBatch.Id,State="Complete",Name="Threshold check",
+        Source="ExcelOrText",Score=70,SemanticScore=80,SkillScore=60,ExperienceScore=60,
+        ResultJson=JsonSerializer.Serialize(new {model_used="Hybrid",overall_score=70,status="computed",
+            breakdown=new {experience_score=60}, explanation=new {normalized_weights=new {experience=.2}}})};
+    db.CvReviewItems.Add(thresholdItem);
+    await db.SaveChangesAsync();
+    var before = (OkObjectResult)await controller.Detail(thresholdBatch.Id);
+    Check(!JsonSerializer.SerializeToElement(before.Value,CvReviewService.Json).GetProperty("items")[0]
+        .GetProperty("hybridAssessment").GetProperty("meetsThreshold").GetBoolean(),"Score 70 passed");
+    var after = (OkObjectResult)await controller.SaveExperienceScore(thresholdBatch.Id,thresholdItem.Id,
+        new RecruiterExperienceScoreRequest(65,0),CancellationToken.None);
+    var updatedRow=JsonSerializer.SerializeToElement(after.Value,CvReviewService.Json);
+    Check(updatedRow.GetProperty("score").GetDouble()==71 && updatedRow.GetProperty("hybridAssessment")
+        .GetProperty("meetsThreshold").GetBoolean(),"HR change to 71 did not update the label");
+    var thresholdFile=(FileContentResult)await controller.Export(thresholdBatch.Id);
+    using(var book=new ZipArchive(new MemoryStream(thresholdFile.FileContents)))
+    using(var sheet=book.GetEntry("xl/worksheets/sheet1.xml")!.Open())
+        Check(XDocument.Load(sheet).Root!.Value.Contains("Đạt ngưỡng 71"),"Missing Hybrid threshold in Excel");
+    Console.WriteLine("PASS: Hybrid score 70 to 71 after HR review, Excel label and TF-IDF isolation (rollback).");
     var filtered=(OkObjectResult)await controller.Detail(batch.Id,min:1);Check(JsonSerializer.SerializeToElement(filtered.Value,CvReviewService.Json).GetProperty("items").GetArrayLength()==2,"Score filter incorrect");
     var workbook=(FileContentResult)await controller.Export(batch.Id,min:1);using(var package=new ZipArchive(new MemoryStream(workbook.FileContents))){using var stream=package.GetEntry("xl/worksheets/sheet1.xml")!.Open();XNamespace ns="http://schemas.openxmlformats.org/spreadsheetml/2006/main";Check(XDocument.Load(stream).Descendants(ns+"row").Count()==3,"Excel export did not use the displayed filter");}
     var other=new Company{OwnerSubject="transaction-test-only",Name="Transaction company"};db.Companies.Add(other);await db.SaveChangesAsync();

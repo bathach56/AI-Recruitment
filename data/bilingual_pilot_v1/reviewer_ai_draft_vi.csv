@@ -1,0 +1,19 @@
+pair_id,reviewer_id,label,domain_evidence,skill_evidence,experience_evidence,notes
+CV_001__JD_001__vi,ai_draft,1,Xây dựng dịch vụ đơn hàng và kho,C# và ASP.NET Core cùng SQL Server Git và REST có minh chứng,4 năm phát triển máy chủ vượt 2 năm,Có xử lý giao dịch và kiểm thử
+CV_001__JD_002__vi,ai_draft,0,Toàn bộ giai đoạn nêu vai trò máy chủ,Triển khai dịch vụ REST phía máy chủ khác phát triển giao diện React,4 năm tập trung vào máy chủ thay vì 2 năm giao diện,Căn cứ nhiệm vụ ghi trong CV
+CV_001__JD_003__vi,ai_draft,uncertain,Thiết kế bảng và chỉ mục cho dịch vụ,SQL Server và giao dịch có liên quan nhưng chưa rõ sao lưu và phục hồi,4 năm máy chủ chưa tách thời lượng làm cơ sở dữ liệu,Cần xác nhận phạm vi công việc và thời gian
+CV_002__JD_001__vi,ai_draft,1,Bảo trì dịch vụ và API cho hệ thống hỗ trợ,C# ASP.NET Core SQL Server REST và Git được nêu,2 năm lập trình máy chủ đạt mức tối thiểu,Redis là ưu tiên
+CV_002__JD_002__vi,ai_draft,0,Hồ sơ mô tả công việc bảo trì máy chủ,Phân quyền và truy vấn phục vụ API khác nhiệm vụ giao diện,2 năm được mô tả ở vai trò backend,Công việc được mô tả không thuộc vai trò giao diện
+CV_002__JD_003__vi,ai_draft,0,Truy vấn phục vụ ứng dụng,SQL Server có liên quan,2 năm tổng cộng dưới 3 năm bắt buộc,Thiếu thời lượng tối thiểu
+CV_003__JD_001__vi,ai_draft,0,Phát triển giao diện quản lý,Kết nối REST từ React khác triển khai API bằng C# và ASP.NET Core,3 năm công việc giao diện,Công việc thực hiện ở phía máy khách
+CV_003__JD_002__vi,ai_draft,1,Phát triển trang quản lý và gian hàng,React TypeScript JavaScript HTML CSS và Git có trong CV,3 năm giao diện vượt 2 năm,Có kiểm thử Jest và hỗ trợ bàn phím
+CV_003__JD_003__vi,ai_draft,0,Công việc và dự án đều ở phía giao diện,Bảng React và phân trang là thành phần giao diện khác vận hành SQL Server,3 năm mô tả đều làm giao diện,Nhiệm vụ thực tế khác vai trò quản trị dữ liệu
+CV_004__JD_001__vi,ai_draft,0,Phát triển giao diện React,Kết nối API ở phía giao diện,1 năm tổng cộng dưới 2 năm,Thiếu thời lượng tối thiểu
+CV_004__JD_002__vi,ai_draft,0,Xây dựng giao diện ứng dụng,React có kinh nghiệm nhưng TypeScript mới trong dự án cá nhân,1 năm dưới 2 năm bắt buộc,Thiếu thời lượng tối thiểu
+CV_004__JD_003__vi,ai_draft,0,Giao diện cổng đặt lịch,Sử dụng React và JavaScript,1 năm dưới 3 năm bắt buộc,Thiếu thời lượng tối thiểu
+CV_005__JD_001__vi,ai_draft,0,Quản trị và khôi phục cơ sở dữ liệu,Tối ưu T-SQL có liên quan nhưng công việc tập trung quản trị dữ liệu,5 năm làm kỹ sư dữ liệu thay vì phát triển API .NET,SQL là kỹ năng giao nhau
+CV_005__JD_002__vi,ai_draft,0,Vận hành cơ sở dữ liệu,SQL Server và Python phục vụ kiểm soát nhập liệu khác nhiệm vụ React,5 năm công việc dữ liệu,Nhiệm vụ mô tả khác phát triển giao diện
+CV_005__JD_003__vi,ai_draft,1,Thiết kế dữ liệu và vận hành phục hồi,SQL và SQL Server cùng thiết kế cơ sở dữ liệu và Git có trong CV,5 năm vượt 3 năm bắt buộc,Có tối ưu sao lưu và diễn tập phục hồi
+CV_006__JD_001__vi,ai_draft,0,Lập trình báo cáo và thiết kế dữ liệu,Truy vấn PostgreSQL và hỗ trợ nhập liệu khác triển khai API C#,2 năm công việc cơ sở dữ liệu,Mô tả công việc thuộc mảng dữ liệu
+CV_006__JD_002__vi,ai_draft,0,Lập trình báo cáo SQL và đối chiếu dữ liệu,Python hỗ trợ đối chiếu khác xây dựng thành phần React,2 năm công việc cơ sở dữ liệu,Nhiệm vụ mô tả khác phát triển giao diện
+CV_006__JD_003__vi,ai_draft,0,Thiết kế bảng và báo cáo PostgreSQL,SQL Server cơ bản và thực hành sao lưu trong môi trường học tập,2 năm dưới 3 năm bắt buộc,Thiếu thời lượng tối thiểu

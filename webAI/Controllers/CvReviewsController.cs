@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using webAI.Data;
+using webAI.Models;
 using webAI.Services;
 
 namespace webAI.Controllers;
@@ -60,12 +61,23 @@ public class CvReviewsController(RecruitmentDbContext db,CvReviewService service
         && value.TryGetProperty("recruiter_experience_review", out var review) && review.ValueKind == JsonValueKind.Object;
     private static string? ExperienceSource(CvReviewItem item, JsonElement? result) => item.ExperienceScore == null
         ? null : ReviewedByRecruiter(result) ? "Recruiter" : CvReviewService.NeedsExperienceScore(result) ? "Provisional" : "AI";
+    private static HybridAssessment? Assessment(CvReviewItem item, JsonElement? result, string? source)
+    {
+        // HR can update the persisted total while the original AI response stays unchanged.
+        if (item.State != "Complete" || source == "Provisional" ||
+            result is not { ValueKind: JsonValueKind.Object } json ||
+            !json.TryGetProperty("model_used", out var model) || model.ValueKind != JsonValueKind.String)
+            return null;
+        return HybridAssessment.Evaluate(model.GetString(), item.Score);
+    }
     private static object Row(CvReviewItem i)
     {
         var result = ReadResult(i);
+        var source = ExperienceSource(i, result);
         return new { i.Id, i.BatchId, i.Name, i.Email, i.Source, i.FileName, i.State, i.Error,
             i.Score, i.SemanticScore, i.SkillScore, i.ExperienceScore, i.AnalyzedAt,
-            experienceScoreSource = ExperienceSource(i, result), canReviewExperience = CvReviewService.CanReviewExperience(result), result };
+            hybridAssessment = Assessment(i, result, source),
+            experienceScoreSource = source, canReviewExperience = CvReviewService.CanReviewExperience(result), result };
     }
     private async Task<CvReviewItem?> OwnedItem(Guid id,int itemId)
     {
@@ -143,8 +155,9 @@ public class CvReviewsController(RecruitmentDbContext db,CvReviewService service
                 pending&&i.Score.HasValue?"Điểm tạm · Chờ HR":State(i.State),
                 i.Score,i.SemanticScore,i.SkillScore,i.ExperienceScore,i.Error,i.AnalyzedAt?.ToString("O"),
                 "Điểm CV-JD hỗ trợ rà soát; không phải độ chính xác hoặc quyết định tuyển dụng.",
-                source switch{"Recruiter"=>"HR chấm","Provisional"=>"0 tạm · Chờ HR","AI" when pending=>"AI chấm · Chờ HR","AI"=>"AI",_=>null}};
+                source switch{"Recruiter"=>"HR chấm","Provisional"=>"0 tạm · Chờ HR","AI" when pending=>"AI chấm · Chờ HR","AI"=>"AI",_=>null},
+                Assessment(i,result,source)?.Label};
         }).ToList();
-        return File(ReviewWorkbook.Write(["Ứng viên / CV","Email","Nguồn","Vị trí / JD","Phương pháp","Trạng thái","Điểm phù hợp (0-100)","Ngữ nghĩa / từ vựng (0-100)","Kỹ năng (0-100)","Kinh nghiệm (0-100)","Lỗi / ghi chú","Thời điểm xét (UTC)","Lưu ý","Nguồn điểm kinh nghiệm"],rows),Xlsx,$"ket-qua-cv-{id:N}.xlsx");
+        return File(ReviewWorkbook.Write(["Ứng viên / CV","Email","Nguồn","Vị trí / JD","Phương pháp","Trạng thái","Điểm phù hợp (0-100)","Ngữ nghĩa / từ vựng (0-100)","Kỹ năng (0-100)","Kinh nghiệm (0-100)","Lỗi / ghi chú","Thời điểm xét (UTC)","Lưu ý","Nguồn điểm kinh nghiệm","Ngưỡng tham khảo Hybrid"],rows),Xlsx,$"ket-qua-cv-{id:N}.xlsx");
     }
 }

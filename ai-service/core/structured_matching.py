@@ -4,8 +4,8 @@ import re
 
 from core.text_features import SkillEvidence
 
-VERSION = 'structured-matching-v1.4'
-# Only standalone, explicitly labelled fields. Narrative years and date ranges
+VERSION = 'structured-matching-v1.5'
+# Only explicit fields or standalone durations. Narrative years and date ranges
 # cannot establish total/relevant experience reliably without additional review.
 EXPERIENCE = re.compile(
     r'\s*(?P<label>Số\s+năm\s+kinh\s+nghiệm|Tổng\s+kinh\s+nghiệm|Kinh\s+nghiệm\s+liên\s+quan|'
@@ -40,9 +40,21 @@ DURATION_SCOPE_TAIL = re.compile(
     re.I,
 )
 
+VI_TOTAL_SENTENCE = re.compile(
+    r'^[ \t]*(?:Tổng kinh nghiệm|Số năm kinh nghiệm)[ \t]*:[ \t]*'
+    r'\d+(?:[.,]\d+)?[ \t]*(?:năm|tháng)\.(?=[ \t]+\S)', re.I)
+
+
 def match_experience_field(line, following=''):
     field = line
-    if TOTAL_EXPERIENCE_HEADER.fullmatch(line) and following:
+    # Keep the exact span, even if a second sentence follows on the same line.
+    sentence = VI_TOTAL_SENTENCE.match(line)
+    if sentence:
+        if re.search(r'(?:Tổng kinh nghiệm|Số năm kinh nghiệm|Kinh nghiệm liên quan|'
+                     r'Total experience|Relevant experience)\s*:', line[sentence.end():], re.I):
+            return None
+        field = sentence[0]
+    elif TOTAL_EXPERIENCE_HEADER.fullmatch(line) and following:
         field = line + '\n' + following if not line.endswith(('\r', '\n')) else line + following
     match = EXPERIENCE.fullmatch(field) or PLAIN_EXPERIENCE.fullmatch(field)
     if match and (match.groupdict().get('unit') or match.groupdict().get('label_unit')):

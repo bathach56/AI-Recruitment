@@ -18,7 +18,7 @@ Kết quả lần chạy đã lưu tại `../research/backend_test/structured_de
 3. Điểm kỹ năng = 100 × tổng trọng số khớp / tổng trọng số yêu cầu. Trọng số mặc định 1,5 cho bắt buộc và 1 cho ưu tiên là giả định ban đầu, cấu hình được trong hàm; chưa được tối ưu bằng thực nghiệm.
 4. Kỹ năng lặp được gộp; nhóm bắt buộc được ưu tiên. Yêu cầu ngoài taxonomy vẫn giữ trong mẫu số và đánh dấu cần rà soát. Không có yêu cầu trả `null`.
 5. `matched` chỉ là có đề cập; `not_found` chỉ là chưa tìm thấy. Alias, phủ định, đang học hoặc bằng chứng mâu thuẫn trả `needs_review`, không tự cộng điểm.
-6. Kinh nghiệm chỉ nhận trường độc lập như `Số năm kinh nghiệm: 5.5 năm`, `Total experience: 5 years`. Tách tổng kinh nghiệm và kinh nghiệm liên quan; không cộng các lần nhắc lại. Số liệu mâu thuẫn hoặc không trích xuất được trả `null`, không giả thành 0 năm.
+6. Ngoài trường đứng riêng như `Total experience: 5 years`, bản 1.5 nhận câu `Tổng kinh nghiệm: 3 năm.` hoặc `Số năm kinh nghiệm: 18 tháng.` ở đầu dòng trước câu tiếp theo. Câu cần có nhãn, dấu hai chấm, số, đơn vị và dấu chấm. Tách tổng kinh nghiệm và kinh nghiệm liên quan, không cộng các lần nhắc lại. Khi thiếu bằng chứng hoặc có mâu thuẫn, trả `null`.
 7. Điểm số năm = 100 × min(số năm CV / số năm JD, 1). Demo dùng tổng kinh nghiệm; không chứng minh kinh nghiệm đó phù hợp công việc. JD thiếu yêu cầu hoặc yêu cầu 0 năm trả `null` vì thành phần này không áp dụng.
 
 ## Kết quả demo thực tế
@@ -31,4 +31,4 @@ CV khai tổng 5,5 năm, JD yêu cầu 4,5 năm: điểm bao phủ số năm là
 
 Chưa suy luận từ đoạn mô tả tự do, khoảng năm hoặc lịch sử việc làm chồng lấn. Kinh nghiệm tự khai chưa được xác minh. Quy tắc taxonomy/ngữ cảnh có thể bỏ sót hoặc nhận sai; cần rà soát bằng dữ liệu gán nhãn. SHA256 nguồn CV/JD/taxonomy và thời gian xử lý được lưu để đối chiếu; một lần chạy không phải benchmark.
 
-Bước tiếp theo: ghép SBERT + kỹ năng + kinh nghiệm thành Hybrid, công khai trọng số và xử lý thành phần `null`. Chưa tích hợp ứng dụng chính, chưa có Precision/Recall/F1.
+API dùng các thành phần này trong Hybrid. [Nhật ký thử nghiệm tiếng Việt](../research/NHAT_KY_BA_PHUONG_PHAP_VI.md) phân biệt kết quả đối chiếu với nhãn AI và quy trình đánh giá độc lập.

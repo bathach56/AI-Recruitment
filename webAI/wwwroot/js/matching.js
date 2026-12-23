@@ -103,7 +103,12 @@
         if (text !== undefined) node.textContent = text;
         return node;
     }
-    const scoreText = value => typeof value === 'number' && Number.isFinite(value) ? `${value.toFixed(1)}%` : 'Chưa có dữ liệu';
+    function scoreText(value, assessment) {
+        if (!Number.isFinite(value)) return 'Chưa có dữ liệu';
+        if (assessment?.meetsThreshold === false && Number(value.toFixed(1)) === assessment.threshold)
+            return `< ${assessment.threshold}%`;
+        return `${value.toFixed(1)}%`;
+    }
 
     async function checkHealth(status, button) {
         const started = performance.now();
@@ -251,13 +256,15 @@
         const badges = element('div', 'd-flex flex-wrap gap-2');
         badges.append(element('span', 'badge bg-primary-subtle text-primary', window.RecruitVietnamese?.modelName(data.model_used)||data.model_used),
             element('span', incomplete ? 'badge bg-warning-subtle text-warning-emphasis' : 'badge bg-success-subtle text-success', incomplete ? 'Chưa đủ dữ liệu' : 'Đã phân tích'));
+        if (data.hybrid_assessment) badges.append(element('span', 'badge bg-light text-secondary', data.hybrid_assessment.label));
         if (typeof data.processing_time_ms === 'number') badges.append(element('span', 'badge bg-light text-secondary', `${Math.round(data.processing_time_ms)} ms`));
         info.append(badges);
         const ring = element('div', 'score-ring');
         ring.style.setProperty('--score', incomplete ? 0 : data.overall_score);
-        ring.setAttribute('aria-label', incomplete ? 'Chưa đủ dữ liệu để chấm tổng' : `Điểm so khớp ${scoreText(data.overall_score)}`);
+        const totalText = scoreText(data.overall_score, data.hybrid_assessment);
+        ring.setAttribute('aria-label', incomplete ? 'Chưa đủ dữ liệu để chấm tổng' : `Điểm so khớp ${totalText}`);
         const center = element('div');
-        center.append(element('strong', '', incomplete ? '—' : scoreText(data.overall_score)), element('small', '', 'Điểm đối chiếu'));
+        center.append(element('strong', '', incomplete ? '—' : totalText), element('small', '', 'Điểm đối chiếu'));
         ring.append(center);
         summary.append(info, ring);
         card.append(summary);
@@ -361,7 +368,8 @@
                 if(entry.error) status.append(element('small','',entry.error));
                 const hybrid = entry.data?.model_used === 'Hybrid';
                 const values = [entry.data?.overall_score, entry.data?.breakdown?.semantic_score, hybrid ? entry.data?.breakdown?.skill_score : null, hybrid ? entry.data?.breakdown?.experience_score : null];
-                const cells = values.map(value => element('td','batch-score',typeof value === 'number' ? `${value.toFixed(1)}%` : '—'));
+                const cells = values.map((value,i) => element('td','batch-score',typeof value === 'number' ? scoreText(value,i===0?entry.data?.hybrid_assessment:null) : '—'));
+                if (entry.data?.hybrid_assessment) cells[0].append(element('small','',entry.data.hybrid_assessment.label));
                 const action = element('td');
                 const view = element('button','btn btn-sm btn-outline-secondary','Xem bằng chứng');view.type = 'button'; view.disabled = !entry.data;
                 view.addEventListener('click',()=>{selectedEntry=entry.index;renderBatch();$('resultCards').scrollIntoView({block:'start',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})});
@@ -599,10 +607,11 @@
             updateSourceCount();
         }));
         const hints = {
-            Hybrid: 'Thiếu dữ liệu ở tiêu chí có trọng số thì không thể tính điểm tổng.',
+            Hybrid: (root.dataset.hybridThreshold ? `Ngưỡng tham khảo của Hybrid là ${root.dataset.hybridThreshold}/100. HR quyết định sau khi xem hồ sơ. ` : '') + 'Thiếu dữ liệu ở tiêu chí có trọng số thì không thể tính điểm tổng.',
             'Sentence-BERT': 'Sentence-BERT đo tương đồng ngữ nghĩa giữa CV và JD. Phương pháp này không chấm riêng kỹ năng và kinh nghiệm.',
             'TF-IDF': 'TF-IDF đo tương đồng từ vựng trên bộ từ vựng phát triển đã cố định. Từ mới ngoài bộ từ vựng có thể chưa được biểu diễn.'
         };
+        $('methodNote').textContent = hints[$('modelType').value];
         $('modelType').addEventListener('change', () => {
             $('methodNote').textContent = hints[$('modelType').value];
             $('modelWeights').hidden = $('modelType').value !== 'Hybrid';
